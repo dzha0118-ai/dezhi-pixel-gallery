@@ -13,5 +13,6 @@ function Convert-GalleryFilm($size, $resolution, $crf, $rate, $buffer, $audio) {
     if ($LASTEXITCODE) { throw "Encoding failed for $size" }
     Get-Item -LiteralPath $target | Select-Object Name, Length
 }
+Convert-GalleryFilm 360 '640:360' 28 '300k' '600k' '56k'
 Convert-GalleryFilm 480 '854:480' 25 '540k' '900k' '80k'
 Convert-GalleryFilm 720 '1280:720' 23 '1150k' '1800k' '96k'

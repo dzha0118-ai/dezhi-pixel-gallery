@@ -4,7 +4,7 @@
   let data=[],pick=0,zoomRequest=0;
   const asset=a=>a.src||'assets/collection/'+a.id+'.webp';
   const thumbnails=new Map();
-  const smallPhoto=src=>src.replace(/^(\.\/)?assets\/(collection|practice|honors)\/(.+)\.webp$/, 'assets/fast/$2/$3.jpg');
+  const smallPhoto=src=>src.replace(/^(\.\/)?assets\/(collection|practice|honors)\/(.+)\.webp$/, 'assets/fast/$2/$3.jpg?v=2');
   function thumbnail(img,src) {
     const small=smallPhoto(src);
     img.decoding='async';
@@ -128,6 +128,7 @@
     const compact=matchMedia('(pointer:coarse), (max-width:900px)').matches ||
       navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType);
     quality.hidden=!(f.mobile&&f.hd);
+    quality.querySelector('[value=standard]').hidden=!f.standard;
     let video, timer, position=0;
     function dispose(){
       clearTimeout(timer);
@@ -148,7 +149,7 @@
       function failed(timeout=false){
         if(video!==v)return;
         clearTimeout(timer);
-        const other=level==='hd'?'mobile':'hd';
+        const other=level==='mobile'?(f.standard?'standard':'hd'):'mobile';
         // An unresponsive host may block both encodes. Try the other public
         // copy once, keeping the playhead and preferring the lighter stream.
         const shouldPlay=v.error?resume:!v.paused;

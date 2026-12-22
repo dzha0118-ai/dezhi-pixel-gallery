@@ -25,20 +25,20 @@ async function build() {
     if (!/^(\.\/)?assets\/(collection|practice|honors)\/(.+)\.webp$/.test(src)) continue;
     const file = src.replace(/^(\.\/)?assets\//, 'assets/fast/').replace(/\.webp$/, '.jpg');
     await fs.mkdir(require('node:path').dirname(file), {recursive: true});
-    const size = file.includes('/honors/') ? 512 : 720;
+    const size = file.includes('/honors/') ? 512 : 640;
     await sharp(src).rotate().resize(size, size, {fit:'inside', withoutEnlargement:true})
-      .jpeg({quality: 76, mozjpeg: true}).toFile(file);
+      .jpeg({quality: 72, mozjpeg: true}).toFile(file);
   }
   const previews = {};
   for (const { id, poster } of window.PORTFOLIO) {
     const photo = sharp(poster).rotate();
     const jpg = (width, quality) => photo.clone().resize({ width, withoutEnlargement: true })
       .jpeg({ quality, mozjpeg: true }).toBuffer();
-    const thumbnail = await jpg(896, 82);
+    const thumbnail = await jpg(640, 74);
     const preview = await jpg(288, 62);
     const file = output + '/' + id + '.jpg';
     await fs.writeFile(file, thumbnail);
-    previews[poster] = { file, preview: 'data:image/jpeg;base64,' + preview.toString('base64') };
+    previews[poster] = { file: file + '?v=2', preview: 'data:image/jpeg;base64,' + preview.toString('base64') };
     console.log(id, thumbnail.length, preview.length);
   }
   const html = (await fs.readFile('index.html', 'utf8')).replace(

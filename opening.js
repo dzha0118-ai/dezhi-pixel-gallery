@@ -6,6 +6,7 @@ function playOverture() {
   const button = document.getElementById('overture');
   const canvas = button.querySelector('canvas');
   const skip = button.querySelector('span');
+  const extended = root.dataset.overtureWait === 'extended';
   const ctx = canvas.getContext('2d');
   const stage = document.querySelector('.hero-stage');
   const pool = stage.querySelector('.water-fx');
@@ -14,7 +15,7 @@ function playOverture() {
   const figure = document.querySelector('.figure');
   const scrollCue = document.querySelector('.shoreline');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const events = new AbortController();
+  const listeners = [];
   const plate = new Image();
   const dry=document.createElement('canvas'),floor=document.createElement('canvas');
   const end = 2460, handoff = 1860;
@@ -31,17 +32,20 @@ function playOverture() {
     const v=ramp(a,b,t);
     return v*v*v*(10+v*(6*v-15));
   }
-  let w,h,dpr,scale,fx,fy,matchScale,frame,started,watchdog,finished=false;
-  const listen = (el,event,handler,options={}) =>
-    el.addEventListener(event,handler,{...options,signal:events.signal});
+  let w,h,dpr,scale,fx,fy,matchScale,frame,started,watchdog,finished=false,presented=false;
+  const listen = (el,event,handler,options={}) => {
+    el.addEventListener(event,handler,options);
+    listeners.push(() => el.removeEventListener(event,handler,options));
+  };
 
   function finish(){
     if(finished)return;
     finished=true;
-    events.abort();
+    listeners.forEach(remove => remove());
     cancelAnimationFrame(frame);
     clearTimeout(watchdog);
     delete root.dataset.overture;
+    delete root.dataset.overtureWait;
     button.hidden=true;
     for(const el of [mast,copy,figure,scrollCue]){
       el.style.removeProperty('opacity');
@@ -51,10 +55,11 @@ function playOverture() {
     stage.style.removeProperty('--fountain');
     canvas.width=canvas.height=1;
     dry.width=floor.width=1;
-    try {sessionStorage.setItem('dz:threshold','seen')} catch {}
+    if(presented)try {sessionStorage.setItem('dz:threshold','seen')} catch {}
   }
   if(!ctx || reduced.matches || location.hash || window.scrollY>3){finish();return}
   button.hidden=false;
+  if(extended)skip.textContent='加载开场中 · 点击跳过';
   listen(button,'click',finish);
   listen(window,'keydown',e=>{
     if(button.hidden)return;
@@ -87,7 +92,8 @@ function playOverture() {
   },{passive:false});
   listen(window,'hashchange',finish);
   listen(window,'pagehide',finish);
-  listen(reduced,'change',finish);
+  if(reduced.addEventListener)listen(reduced,'change',finish);
+  else if(reduced.addListener){reduced.addListener(finish);listeners.push(()=>reduced.removeListener(finish))}
 
   function size(){
     if(button.hidden)return;
@@ -327,6 +333,8 @@ function playOverture() {
     watchdog=setTimeout(finish,end+450);
     prepare();size();
     draw(0);
+    skip.textContent='跳过';
+    presented=true;
     root.dataset.overture='playing';
     frame=requestAnimationFrame(tick);
   }
@@ -335,11 +343,17 @@ function playOverture() {
     else if(!document.hidden && ready && !frame)start();
   });
   let ready=false;
-  watchdog=setTimeout(finish,2300);
-  plate.src='./assets/fast/opening.webp';
+  watchdog=setTimeout(finish,extended ? 10000 : 2300);
   const campus=new Image();
-  campus.src='./assets/fast/campus.webp';
-  Promise.all([plate.decode(),campus.decode()]).then(()=>{
+  function loadImage(image,src){
+    return new Promise((resolve,reject)=>{
+      image.onload=()=>resolve();
+      image.onerror=reject;
+      image.src=src;
+      if(image.complete&&image.naturalWidth)resolve();
+    });
+  }
+  Promise.all([loadImage(plate,'./assets/fast/opening.webp'),loadImage(campus,'./assets/fast/campus.webp')]).then(()=>{
     ready=true;start();
   }).catch(finish);
 }
