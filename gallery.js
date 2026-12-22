@@ -3,6 +3,8 @@
 window.createTour = function(host,api) {
   const chapters=window.PORTFOLIO, TAU=Math.PI*2, step=TAU/24;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const touch=matchMedia('(pointer: coarse), (hover: none)');
+  const sky=host.querySelector('.panorama');
   const rail=host.querySelector('#rail'), walker=host.querySelector('.wanderer');
   const canvas=host.querySelector('canvas'), base=document.createElement('canvas');
   base.className='fixed-shell';canvas.before(base);
@@ -28,21 +30,25 @@ window.createTour = function(host,api) {
   for(let side of [1,-1]) for(let [idx,c] of chapters.entries()){
     let card=document.createElement('div');
     card.className=c.website?'frame web-frame':'frame';card.dataset.idx=idx;card.dataset.side=side;
-    card.innerHTML='<div class="frame-mat"><img draggable="false" alt="'+c.title+'" src="'+c.poster+'">'+(c.films?'<span class="movie-play"><i class="play"></i></span>':'')+'</div>'+
+    card.hidden=true;
+    card.innerHTML='<div class="frame-mat"><img draggable="false" alt="'+c.title+'">'+(c.films?'<span class="movie-play"><i class="play"></i></span>':'')+'</div>'+
       '<div class="plaque"><b>'+c.title+(c.website?' ↗':'')+'</b><small>'+c.kicker+'</small></div>';
+    api.setCover(card.querySelector('img'),c);
     rail.append(card);cards.push(card);
   }
-  const walk=th=>({th,r:portrait?16.16:15.6,yaw:portrait?-.135:-.23,y:2.025,pitch:portrait?-.058:-.043,zoom:1});
+  const walk=th=>({th,r:portrait?15.3:15.6,yaw:portrait?.133:-.23,y:2.025,pitch:portrait?-.032:-.043,zoom:1});
   function measure(){
     if(!active) return;
     W=host.clientWidth; H=host.clientHeight; if(!W||!H)return;
     const previous=offset;
-    portrait=W/H<.93;offset=portrait?.443:clamp(.325+(1.6-W/H)*.062,.305,.372);
+    portrait=W/H<.93;offset=portrait?.372:clamp(.325+(1.6-W/H)*.062,.305,.372);
+    if(touch.matches&&!portrait)offset=Math.max(offset,.344);
     const pixelRatio=Math.min(devicePixelRatio||1,1.6,Math.sqrt(3350000/(W*H)));
     canvas.width=Math.round(W*pixelRatio);canvas.height=Math.round(H*pixelRatio);
     base.width=canvas.width;base.height=canvas.height;
     for(const c of [dynamic,fixed])c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     lens=H/(2*Math.tan((portrait?71:61)*Math.PI/360));
+    if(portrait)lens=Math.min(lens,W*1.57);
     F=lens;
     if(pose&&!glide) {
       const change=offset-previous;target+=change;
@@ -70,7 +76,7 @@ window.createTour = function(host,api) {
     const poly=[];
     for (let i=0;i<=steps;i++) poly.push(project(r1,start+(end-start)*i/steps,y1));
     for (let i=steps;i>=0;i--) poly.push(project(r2,start+(end-start)*i/steps,y2));
-    const visible=[];let prev=poly.at(-1);
+    const visible=[];let prev=poly[poly.length-1];
     for(const v of poly){
       if((v[2]>.075)!==(prev[2]>.075)) {
         const t=(.075-prev[2])/(v[2]-prev[2]);
@@ -205,6 +211,8 @@ window.createTour = function(host,api) {
   }
   function place(){
     const limit=Math.acos(12.2/pose.r);
+    // Keep the next print mounted just beyond either edge during a swipe.
+    const margin=touch.matches?Math.min(120,W*.28):2;
     const used=new Set();
     for(const e of sites){
       const d=nearby(e.a,pose.th)-pose.th;
@@ -223,19 +231,22 @@ window.createTour = function(host,api) {
       const corners=[[0,0],[640,0],[640,480],[0,480]].map(([x,y])=>p.map((v,k)=>v+x*ax[k]+y*ay[k]));
       if(corners.some(q=>q[2]<.22)) continue;
       const xs=corners.map(q=>q[0]/q[2]+W*.5),ys=corners.map(q=>q[1]/q[2]+H*.5);
-      if(Math.max(...xs)<-2||Math.min(...xs)>W+2||Math.max(...ys)<0||Math.min(...ys)>H)continue;
+      if(Math.max(...xs)<-margin||Math.min(...xs)>W+(center[2]<4?2:margin)||Math.max(...ys)<0||Math.min(...ys)>H)continue;
       const node=cards[e.idx+(e.side>0?0:chapters.length)];
       if(used.has(node))continue;
-      used.add(node);node.site=e;node.hidden=false;
+      used.add(node);node.site=e;if(node.hidden)node.hidden=false;
       const inv=1/p[2];
       node.style.transform='matrix3d('+[ax[0]*inv,ax[1]*inv,0,ax[2]*inv,ay[0]*inv,ay[1]*inv,0,ay[2]*inv,0,0,1,0,p[0]*inv,p[1]*inv,0,1].join(',')+')';
       node.style.zIndex=String(Math.round(3500/center[2]));
       node.style.opacity=String(clamp(1.18-center[2]*.031,.61,1));
-      node.style.setProperty('--glaze',(clamp(center[0]/center[2]/W,-.55,.55)*135).toFixed(1)+'%');
+      if(!touch.matches)node.style.setProperty('--glaze',(clamp(center[0]/center[2]/W,-.55,.55)*135).toFixed(1)+'%');
       node.classList.toggle('is-focused',e===focus);
       node.classList.toggle('is-current',!focus&&e.side===1&&e.idx===selected);
     }
-    for(const node of cards) if(!used.has(node)) {node.hidden=true;node.site=null}
+    for(const node of cards) if(!node.hidden&&!used.has(node)) {
+      node.hidden=true;node.site=null;
+      node.classList.remove('is-current','is-focused');
+    }
   }
   const queue=()=>{if(active&&!raf)raf=requestAnimationFrame(frame)};
   function draw(){
@@ -252,7 +263,7 @@ window.createTour = function(host,api) {
       dirty=true;ctx=dynamic;interior();
     }
     place();
-    host.style.setProperty('--sky-shift',Math.sin(pose.th)*4+'%');
+    sky.style.setProperty('--sky-shift',Math.sin(pose.th)*4+'%');
   }
   function update(i){if(i!==selected){selected=i;api.select(i);sign(i);}}
   function frame(now){
@@ -272,7 +283,8 @@ window.createTour = function(host,api) {
       }
     } else if(!focus) {
       const diff=target-pose.th;
-      pose.th+=diff*(reduced.matches||Math.abs(diff)<.0003?1:1-Math.exp(-dt/(drag?.moved ? .115 : .36)));
+      const lag = touch.matches ? (drag?.moved ? .06 : .17) : (drag?.moved ? .115 : .36);
+      pose.th+=diff*(reduced.matches||Math.abs(diff)<.0003?1:1-Math.exp(-dt/lag));
       update(mod(Math.round((offset-pose.th)/step)));
     }
     const walking=!reduced.matches&&!glide&&!focus&&Math.abs(before-pose.th)>.00014;
@@ -326,7 +338,8 @@ window.createTour = function(host,api) {
   host.closest('dialog').addEventListener('wheel',scroll,{passive:false});
   host.addEventListener('pointerdown',e=>{
     if(!active||drag||e.button!==0)return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:target,hit:e.target.closest('.frame')?.site,moved:false};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:target,hit:e.target.closest('.frame')?.site,
+      touch:e.pointerType==='touch',moved:false};
     host.setPointerCapture(e.pointerId);
   });
   host.addEventListener('pointermove',e=>{
@@ -337,12 +350,22 @@ window.createTour = function(host,api) {
       drag.retreat=back();
     }
     if(!drag.moved||drag.retreat||glide)return;
-    target=drag.base+(Math.abs(x)>Math.abs(y)?x:y)*(portrait?.0042:.0022);
+    // Lock the gesture axis so a diagonal swipe cannot reverse the camera.
+    if(!drag.axis)drag.axis=Math.abs(x)>=Math.abs(y)?'x':'y';
+    const distance=drag.axis==='x'?x:y;
+    const stride=clamp(W*.41,116,212);
+    target=drag.base+distance*(drag.touch?step/stride:(portrait?.0042:.0022));
     queue();
   });
   function end(e){
     if(!drag||drag.id!==e.pointerId)return;
     const d=drag;drag=null;host.classList.remove('dragging');
+    if(d.moved&&d.touch&&!d.retreat&&!glide){
+      const delta=(target-d.base)/step;
+      const count=Math.abs(delta)<.30?0:Math.sign(delta)*Math.max(1,Math.round(Math.abs(delta)));
+      target=offset+(Math.round((d.base-offset)/step)+count)*step;
+      queue();
+    }
     if(e.type!=='pointerup'||d.moved)return;
     if(d.hit)choose(d.hit);else back();
   }

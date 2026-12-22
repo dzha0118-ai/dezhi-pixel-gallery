@@ -3,6 +3,41 @@
   const $ = s => document.querySelector(s);
   const items = window.PORTFOLIO;
   const projects = items.filter(c => c.id !== 'profile');
+  // One download per cover for the index and both walls. Keep the embedded
+  // image in place until the browser has decoded its higher resolution copy.
+  const previews = JSON.parse(document.getElementById('gallery-covers')?.textContent || '{}');
+  const mobile = matchMedia('(max-width: 1024px), (pointer: coarse)').matches;
+  const downloads = new Map();
+  function loadCover(src) {
+    return new Promise((resolve,reject) => {
+      const image = new Image();
+      image.onload = async () => {
+        try { await image.decode?.() } catch { /* onload already confirmed usable pixels */ }
+        resolve(src);
+      };
+      image.onerror = reject;
+      image.src = src;
+    });
+  }
+  function setCover(img, project) {
+    const src = project.poster, entry = previews[src];
+    if (!entry) { img.src = src; return }
+    img.src = entry.preview;
+    if (!downloads.has(src)) {
+      const [first, second] = mobile ? [entry.file, src] : [src, entry.file];
+      downloads.set(src, loadCover(first).catch(() => loadCover(second)).catch(() => entry.preview));
+    }
+    downloads.get(src).then(url => { if (img.getAttribute('src') !== url) img.src = url });
+  }
+  // Also cover a failed original in a detail view, or a failed cache revalidation.
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    const src = img.getAttribute('src');
+    if (!src || src.startsWith('data:')) return;
+    const entry = previews[src] || Object.values(previews).find(c => c.file === src);
+    if (entry) img.src = entry.preview;
+  }, true);
   const number = n => String(n).padStart(2,'0');
   const details = $('#case'), gallery = $('#gallery'), viewport = $('#tour-viewport');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -77,13 +112,14 @@
   $('#work-grid').innerHTML = projects.map((c,i) => `
     <a class="work-card" ${projectLink(c)}>
       <span class="serial mono">${number(i+1)}</span>
-      <span class="cover-wrap"><img src="${c.poster}" alt="" loading="lazy">
+      <span class="cover-wrap"><img alt="">
        ${c.films?'<span class="film"><i class="play"></i></span>':''}
       </span>
       <span class="card-meta"><span class="mono">${c.website?'LIVE SITE / 访问网站':c.kicker.split(' / ')[1]}</span>
         <b>${c.title}</b><span class="card-desc">${c.teaser||c.summary}</span>
       </span><span class="jump" aria-hidden="true">↗</span>
     </a>`).join('');
+  document.querySelectorAll('#work-grid .cover-wrap img').forEach((img,i) => setCover(img,projects[i]));
 
   // 关于区：3D 荣誉档案轮播。自动巡展，悬停/聚焦暂停，可手动切换并展开完整荣誉墙。
   const profileItem=items.find(c=>c.id==='profile');
@@ -95,7 +131,7 @@
       const slide=document.createElement('button'),card=document.createElement('span'),img=new Image();
       slide.type='button';slide.className='honor-slide';slide.dataset.index=i;
       slide.setAttribute('aria-label','荣誉档案 '+(i+1)+' / '+honors.length+'：'+item.title+'，'+item.kind+(item.year?'，'+item.year:''));
-      card.className='honor-card';img.src=item.src;img.alt=item.title;img.draggable=false;img.loading=i<3?'eager':'lazy';
+      card.className='honor-card';img.loading='lazy';img.src=item.src;img.alt=item.title;img.draggable=false;
       card.append(img);slide.append(card);honorStage.append(slide);return slide;
     });
     honors.forEach(()=>dots.append(document.createElement('i')));
@@ -167,7 +203,7 @@
     $('#tour-title').textContent=items[i].title;
     $('#open-work span').textContent=items[i].website?'访问网站':'查看项目';
   }
-  const tour=window.createTour(viewport,{select:cue,open:showFromGallery});
+  const tour=window.createTour(viewport,{select:cue,open:showFromGallery,setCover});
   let ignoreScrollUntil=0;
   function enterTour(i=lastVisit){
     if(gallery.open||details.open||portal.open)return;

@@ -28,6 +28,14 @@ fullWidth: true
 
 ## 后续维护
 
+### 长廊封面
+
+手机和触屏设备优先使用 `assets/gallery/` 内宽 896 像素的 JPEG。每件作品另有一张宽 384 像素的预览图内嵌在 `index.html`，下载或解码期间可直接显示。作品详情和放大图仍使用原图。长廊与首页索引共用加载结果，轻量封面请求失败时会尝试原图，两者均失败时保留预览。
+
+更换封面、调整项目 ID 或增删展位后，在安装了 Node.js 和 sharp 的环境里，从项目根目录运行 `node tools/gallery-covers.cjs`，将更新后的 `index.html`、`assets/gallery/` 和相关原图一起提交。浏览时无需安装依赖。更新同名素材后，请留意旧封面是否仍需公开。
+
+### 作品与素材
+
 1. 照片放在 assets/photos/（JPG、PNG、WebP），打开 media.js，按示例把相对路径和图注写进对应项目数组。普通展位优先使用 content.js 的 poster；只有未指定封面时才使用首张照片。独立封面和下方照片共用一个可放大图集，封面不会重复显示。暑期实践用团队画册跨页作封面，另有九张图，末张为全球合作图。精选墙和影厅保留主展品，照片组追加在下方。留空就不显示。
 2. 增加视频：将 MP4 与截图放在 assets/，在 media.js 的 ONBOARDING_FILMS 中复制一项，改 title、version、duration、src 和 poster。只放成片，不需要片段或 frames 字段。第一项封面同步到画框。片单只放已经有的影片。详情页的影像目录会自动列出数组中的每一项并生成序号；点击条目弹出播放器播放该片成片。
 3. 荣誉墙：证书图片放在 assets/honors/，在 content.js 的 profile.honors 中按顺序维护 {src,title,short,kind,year}。详情页自动排成四列紧凑展墙（手机两列），第一项为重点奖项，可继续增加条目；关于区轮播自动读取同一份清单，short 是轮播里显示的短标题。CATTI 项的 short 与 kind 同为“CATTI 2笔证书”，轮播副标题仍显示“英语二级笔译 · 2026”。profile.poster 仍用于环廊画框与首页索引封面，当前为 honors/wall-preview.webp 合成图，更新关键奖项后可同步重做。
