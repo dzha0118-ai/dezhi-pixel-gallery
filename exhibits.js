@@ -206,13 +206,13 @@
       navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType);
     quality.hidden=!(f.mobile&&f.hd);
     quality.querySelector('[value=standard]').hidden=!f.standard;
-    let video, timer, position=0;
+    let video, timer, position=0, manual=false;
     function dispose(){
       clearTimeout(timer);
       if(!video)return;
       const old=video;
       video=null;
-      if(old.readyState>=1)position=old.currentTime;
+      if(old.readyState>=1||old.currentTime>0)position=old.currentTime;
       old.pause();old.removeAttribute('src');old.load();old.remove();
     }
     function load(level, resume=true, attempt=0){
@@ -221,7 +221,7 @@
       status.textContent='加载中…';
       retry.hidden=true;
       const v=video=document.createElement('video');
-      v.controls=true;v.playsInline=true;v.preload='metadata';v.poster=loaded.get(covers[f.poster]?.file)?.src||embedded(f.poster)||f.poster;
+      v.controls=true;v.playsInline=true;v.preload='auto';v.poster=loaded.get(covers[f.poster]?.file)?.src||embedded(f.poster)||f.poster;
       v.setAttribute('aria-label',f.title);
       function failed(timeout=false){
         if(video!==v)return;
@@ -230,24 +230,43 @@
         // An unresponsive host may block both encodes. Try the other public
         // copy once, keeping the playhead and preferring the lighter stream.
         const shouldPlay=v.error?resume:!v.paused;
-        if(!attempt&&backupBase&&f.mobile&&level!=='src')return load('mobile',shouldPlay,1);
+        if(!attempt&&backupBase&&f.mobile&&level!=='src')return load(manual?level:'mobile',shouldPlay,1);
         if(attempt===1&&f.mobile)return load('mobile',shouldPlay,2);
         if(attempt<3&&f[other]&&(!timeout||level==='hd'))return load(other,shouldPlay,3);
+        waitingSince=null;
         status.textContent=timeout?'正在缓冲':'加载失败';
         retry.hidden=false;
       }
+      // The metadata request and the seek to the saved position are
+      // independent downloads. Only switch hosts when progress stops.
+      let waitingSince=null, bufferedEnd=-1;
+      function arm(){
+        clearTimeout(timer);
+        timer=setTimeout(()=>failed(true),Math.min(8500,Math.max(0,30000-(performance.now()-waitingSince))));
+      }
       function waiting(){
         if(video!==v)return;
+        waitingSince=performance.now();bufferedEnd=-1;
         status.textContent='缓冲中…';
-        clearTimeout(timer);
-        timer=setTimeout(()=>failed(true),7500);
+        arm();
       }
       function ready(){
         if(video!==v)return;
+        waitingSince=null;
         clearTimeout(timer);status.textContent='';retry.hidden=true;
       }
-      v.onloadedmetadata=()=>{if(video===v&&position>0)v.currentTime=Math.min(position,v.duration)};
-      v.onwaiting=waiting;
+      v.onprogress=()=>{
+        if(video!==v||waitingSince===null||!v.buffered.length)return;
+        const end=v.buffered.end(v.buffered.length-1);
+        if(end>bufferedEnd){bufferedEnd=end;arm()}
+      };
+      v.onloadedmetadata=()=>{
+        if(video!==v)return;
+        waiting();
+        if(position>0)v.currentTime=Math.min(position,v.duration);
+      };
+      v.onseeking=v.onwaiting=waiting;
+      v.onseeked=()=>{if(v.readyState>=3)ready()};
       v.oncanplay=v.onplaying=ready;
       v.onerror=()=>failed();
       playerStage.append(v);
@@ -257,8 +276,12 @@
         if(video===v&&e.name==='NotAllowedError'){ready();status.textContent='轻触播放'}
       });
     }
-    release=()=>{dispose();quality.onchange=retry.onclick=null};
-    quality.onchange=()=>load(quality.value,!video.paused||!!video.error);
+    function reconnect(){
+      if(video&&(video.error||video.readyState<3))load(quality.value||'src',!!video.error||!video.paused);
+    }
+    window.addEventListener('online',reconnect);
+    release=()=>{window.removeEventListener('online',reconnect);dispose();quality.onchange=retry.onclick=null};
+    quality.onchange=()=>{manual=true;load(quality.value,!video.paused||!!video.error)};
     retry.onclick=()=>load(quality.value||'src');
     if(!player.open)player.showModal();
     playerClose.focus({preventScroll:true});
