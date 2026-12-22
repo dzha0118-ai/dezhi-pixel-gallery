@@ -110,6 +110,11 @@
   const playerClose=player.querySelector('#player-close');
   const quality=player.querySelector('#player-quality'), status=player.querySelector('#player-status');
   const retry=player.querySelector('#player-retry');
+  // Only the two public copies share media. Local previews stay entirely local.
+  const backupBase={
+    'dzha0118-ai.github.io':'https://dzha0118-dezhi-pixel-gallery.static.hf.space/',
+    'dzha0118-dezhi-pixel-gallery.static.hf.space':'https://dzha0118-ai.github.io/dezhi-pixel-gallery/'
+  }[location.hostname];
   let release=null;
   function closePlayer(){
     release?.();release=null;
@@ -132,7 +137,7 @@
       if(old.readyState>=1)position=old.currentTime;
       old.pause();old.removeAttribute('src');old.load();old.remove();
     }
-    function load(level, resume=true, automatic=true){
+    function load(level, resume=true, attempt=0){
       dispose();
       quality.value=level;
       status.textContent='加载中…';
@@ -144,8 +149,11 @@
         if(video!==v)return;
         clearTimeout(timer);
         const other=level==='hd'?'mobile':'hd';
-        // Try the other encode once on failure. Never upgrade on a slow link.
-        if(automatic&&f[other]&&(!timeout||level==='hd'))return load(other,resume,false);
+        // An unresponsive host may block both encodes. Try the other public
+        // copy once, keeping the playhead and preferring the lighter stream.
+        const shouldPlay=v.error?resume:!v.paused;
+        if(!attempt&&backupBase&&f.mobile&&level!=='src')return load('mobile',shouldPlay,1);
+        if(attempt<2&&f[other]&&(!timeout||level==='hd'))return load(other,shouldPlay,2);
         status.textContent=timeout?'正在缓冲':'加载失败';
         retry.hidden=false;
       }
@@ -153,7 +161,7 @@
         if(video!==v)return;
         status.textContent='缓冲中…';
         clearTimeout(timer);
-        timer=setTimeout(()=>failed(true),9000);
+        timer=setTimeout(()=>failed(true),7500);
       }
       function ready(){
         if(video!==v)return;
@@ -164,7 +172,7 @@
       v.oncanplay=v.onplaying=ready;
       v.onerror=()=>failed();
       playerStage.append(v);
-      v.src=f[level];
+      v.src=attempt===1?new URL(f[level],backupBase).href:f[level];
       waiting();
       if(resume)v.play().catch(e=>{
         if(video===v&&e.name==='NotAllowedError'){ready();status.textContent='轻触播放'}
