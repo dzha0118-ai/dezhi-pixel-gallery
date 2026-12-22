@@ -206,7 +206,10 @@
       navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType);
     quality.hidden=!(f.mobile&&f.hd);
     quality.querySelector('[value=standard]').hidden=!f.standard;
-    let video, timer, position=0, manual=false;
+    let video, timer, position=0, manual=false, preparedURL, switching;
+    function cancelSwitch(){
+      switching?.abort();switching=null;
+    }
     function dispose(){
       clearTimeout(timer);
       if(!video)return;
@@ -214,13 +217,15 @@
       video=null;
       if(old.readyState>=1||old.currentTime>0)position=old.currentTime;
       old.pause();old.removeAttribute('src');old.load();old.remove();
+      if(preparedURL){URL.revokeObjectURL(preparedURL);preparedURL=null}
     }
-    function load(level, resume=true, attempt=0){
-      dispose();
+    function load(level, resume=true, attempt=0, file=null){
+      cancelSwitch();dispose();
       quality.value=level;
       status.textContent='加载中…';
       retry.hidden=true;
       const v=video=document.createElement('video');
+      v.dataset.level=level;
       v.controls=true;v.playsInline=true;v.preload='auto';v.poster=loaded.get(covers[f.poster]?.file)?.src||embedded(f.poster)||f.poster;
       v.setAttribute('aria-label',f.title);
       function failed(timeout=false){
@@ -253,7 +258,7 @@
       function ready(){
         if(video!==v)return;
         waitingSince=null;
-        clearTimeout(timer);status.textContent='';retry.hidden=true;
+        clearTimeout(timer);if(!switching)status.textContent='';retry.hidden=true;
       }
       v.onprogress=()=>{
         if(video!==v||waitingSince===null||!v.buffered.length)return;
@@ -270,18 +275,52 @@
       v.oncanplay=v.onplaying=ready;
       v.onerror=()=>failed();
       playerStage.append(v);
-      v.src=attempt===1?new URL(f[level],backupBase).href:f[level];
+      if(file)preparedURL=URL.createObjectURL(file);
+      v.src=preparedURL||(attempt===1?new URL(f[level],backupBase).href:f[level]);
       waiting();
       if(resume)v.play().catch(e=>{
         if(video===v&&e.name==='NotAllowedError'){ready();status.textContent='轻触播放'}
       });
     }
+    // A manual quality change should never discard working playback while a
+    // second range request is stalled. Only one decoder runs. The selected
+    // short encode (at most 7.61 MB) is released on the next change or close.
+    async function changeQuality(){
+      cancelSwitch();manual=true;
+      const level=quality.value, current=video;
+      if(current.error||current.readyState<2||location.protocol==='file:'||!window.AbortController){
+        load(level,!current.paused||!!current.error);return;
+      }
+      if(level===current.dataset.level){status.textContent='';return}
+      const qualityName=quality.selectedOptions[0].textContent;
+      status.textContent='正在准备'+qualityName+'…';
+      const paths=[f[level]];
+      if(backupBase)paths.push(new URL(f[level],backupBase).href);
+      for(const src of paths){
+        const task=switching=new AbortController();
+        const deadline=setTimeout(()=>task.abort(),level==='hd'?60000:35000);
+        try{
+          const response=await fetch(src,{signal:task.signal,priority:'low'});
+          if(!response.ok||!response.headers.get('Content-Type')?.includes('video/mp4'))continue;
+          const file=await response.blob();
+          if(switching!==task||current!==video)return;
+          if(!file.size)continue;
+          switching=null;
+          load(level,!current.paused,0,file);
+          return;
+        }catch{
+          if(switching!==task||current!==video)return;
+        }finally{clearTimeout(deadline)}
+      }
+      switching=null;quality.value=current.dataset.level;
+      status.textContent='未能切换，保留当前画质';
+    }
     function reconnect(){
       if(video&&(video.error||video.readyState<3))load(quality.value||'src',!!video.error||!video.paused);
     }
     window.addEventListener('online',reconnect);
-    release=()=>{window.removeEventListener('online',reconnect);dispose();quality.onchange=retry.onclick=null};
-    quality.onchange=()=>{manual=true;load(quality.value,!video.paused||!!video.error)};
+    release=()=>{window.removeEventListener('online',reconnect);cancelSwitch();dispose();quality.onchange=retry.onclick=null};
+    quality.onchange=changeQuality;
     retry.onclick=()=>load(quality.value||'src');
     if(!player.open)player.showModal();
     playerClose.focus({preventScroll:true});
