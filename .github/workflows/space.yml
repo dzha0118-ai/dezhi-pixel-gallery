@@ -1,0 +1,48 @@
+name: Publish gallery to Hugging Face
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: portfolio-space
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.ref == 'refs/heads/main' && vars.HF_OWNER != '' &&
+      (github.event_name == 'workflow_dispatch' || vars.HF_AUTO_SYNC == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Upload only the site to its dedicated Space
+        uses: huggingface/hub-sync@v0.4.0
+        with:
+          github_repo_id: ${{ github.repository }}
+          huggingface_repo_id: ${{ vars.HF_OWNER }}/dezhi-pixel-gallery
+          trusted_publishing: 'true'
+          repo_type: space
+          space_sdk: static
+          delete_removed: 'false'
+          include: |
+            README.md
+            index.html
+            style.css
+            exhibition.css
+            voyage.js
+            opening.js
+            main.js
+            gallery.js
+            dusk.js
+            media.js
+            content.js
+            exhibits.js
+            fonts/**
+            assets/**

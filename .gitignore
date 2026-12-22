@@ -1,0 +1,21 @@
+# Local preview utilities and unpublished source material
+/preview.cjs
+/*.cmd
+/vendor/
+/分享/
+# Local alternatives outside the published exhibition
+/assets/culture-v09-02.webp
+/assets/culture-v09-03.webp
+/assets/practice/courtyard.webp
+/assets/practice/fao.webp
+/assets/practice/webpage-en.webp
+/assets/practice/webpage-globe.webp
+.env*
+*.zip
+*.pptx
+*.pdf
+*.psd
+*.log
+Thumbs.db
+.DS_Store
+node_modules/
