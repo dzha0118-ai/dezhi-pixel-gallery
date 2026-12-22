@@ -1,5 +1,5 @@
 // 画外一滴水 · The long edge of the source painting is always 1536 units.
-(() => {
+function playOverture() {
   'use strict';
   const root = document.documentElement;
   if (root.dataset.overture !== 'loading') return;
@@ -336,10 +336,12 @@
   });
   let ready=false;
   watchdog=setTimeout(finish,2300);
-  plate.src='./assets/threshold.webp';
+  plate.src='./assets/fast/opening.webp';
   const campus=new Image();
-  campus.src='./assets/southeast.webp';
+  campus.src='./assets/fast/campus.webp';
   Promise.all([plate.decode(),campus.decode()]).then(()=>{
     ready=true;start();
   }).catch(finish);
-})();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',playOverture,{once:true});
+else playOverture();

@@ -37,7 +37,7 @@ button{font:inherit;cursor:pointer;border:0;padding:0;background:none}
 .hero{position:relative;isolation:isolate;height:100svh;min-height:570px;background:#132a70;overflow:hidden}
 .hero-stage,.sky,.twinkles,.hero-stage::after,.panorama{position:absolute;inset:0;pointer-events:none}
 .hero-stage{z-index:-1;--dx:0px;--dy:0px}
-.sky,.panorama{background-image:url(./assets/southeast.webp);background-repeat:no-repeat;image-rendering:pixelated}
+.sky,.panorama{background-image:url(./assets/fast/campus.webp),var(--sky-preview,none);background-repeat:no-repeat;image-rendering:pixelated}
 .sky{inset:-7px -12px;background-size:100% 100%;transform:translate(var(--dx),var(--dy));transition:transform 1.5s cubic-bezier(.2,.65,.3,1)}
 .hero-stage::after{content:"";background:linear-gradient(180deg,#050c3947,transparent 21%,transparent 73%,#050d2c1a 90%,#060d2c99),linear-gradient(90deg,#0715414f,transparent 60%)}
 .twinkles i{position:absolute;background:#fff8d2;height:3px;width:3px;opacity:.4;animation:glint 4.6s steps(4) infinite}
@@ -267,7 +267,6 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   #rail{top:37.5%}
 }
 /* Southeast University, Sipailou at dusk */
-.sky,.panorama{background-image:url(./assets/southeast.webp)}
 .figure{left:85%;bottom:8.1%;height:min(52%,38vw)}
 .shoreline button{display:inline-flex;align-items:center;gap:13px;letter-spacing:inherit}
 .shoreline button:hover{color:var(--honey)}
@@ -289,7 +288,7 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
 #rail{position:absolute;inset:0;height:100%;width:100%;z-index:1}
 .frame{position:absolute;top:50%;left:50%;width:640px;height:400px;transform-origin:0 0;cursor:zoom-in;will-change:transform;backface-visibility:hidden}
 .frame-mat{width:100%;height:100%;background:#fdf2d9;padding:20px;box-shadow:0 0 0 2px #deb774,inset 0 4px 6px #513c3726;pointer-events:none}
-.frame img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.frame img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .web-frame{cursor:pointer}
 @media(max-width:700px),(max-aspect-ratio:4/5){
   .work-card[data-portal] .cover-wrap img{aspect-ratio:1.82}
@@ -477,6 +476,20 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
 @media(max-width:700px){#wayfinding{top:11%;gap:7px}#wayfinding i{width:5px;height:5px}}
 @media(max-height:515px){#wayfinding{display:none}}
 .explore-caption span+span{display:none}
+#tour-lens{display:none}
+@media(max-aspect-ratio:93/100){
+  #tour-lens{display:flex;position:absolute;z-index:4;left:50%;transform:translateX(-50%);
+    bottom:calc(max(3.5%,10px + env(safe-area-inset-bottom)) + 119px);
+    background:#09112be6;padding:4px;gap:2px;clip-path:var(--steps)}
+  #tour-lens button{font-size:13px;min-width:60px;min-height:40px;font-weight:650;color:#dedff4;clip-path:var(--steps)}
+  #tour-lens button[aria-pressed=true]{background:#ffda87;color:#101634;box-shadow:inset 0 -4px #db9352}
+  #gallery:has(.near) #tour-lens{visibility:hidden}
+  #gallery .frame-mat img{outline:0}
+}
+@media(max-aspect-ratio:93/100) and (max-height:650px){
+  #tour-lens{bottom:calc(82px + env(safe-area-inset-bottom))}
+  #gallery #tour-viewport .explore-caption{display:none}
+}
 @media(pointer:coarse),(max-width:700px){
   #gallery .tour-hud{
     padding-inline:max(4.6vw,calc(env(safe-area-inset-left) + 10px)) max(4.6vw,calc(env(safe-area-inset-right) + 10px));
@@ -977,18 +990,26 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
 #player-close:hover,#player-close:focus-visible{background:#ffd181;color:#0b1027;border-color:#ffd181}
 .player-stage{display:grid;place-items:center;background:#030617;min-height:0}
 .player-stage video{display:block;width:100%;max-height:66dvh;aspect-ratio:16/9;background:#030617;object-fit:contain}
-.player-foot{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:13px 24px 15px;border-top:1px solid #35405f;background:#0a1027}
-.player-footnote{font-size:9.5px;letter-spacing:.15em;color:#ffd181}
-.player-original{flex:none;align-self:center;font-size:12px;color:#ffd181;white-space:nowrap}
+.player-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:10px 22px;border-top:1px solid #35405f;background:#0a1027}
+#player-quality,#player-retry{min-height:40px;background:#121d3a;color:#ffd181;border:1px solid #ffd18166;font:inherit;font-size:14px;padding:6px 8px;cursor:pointer}
+#player-status{font-size:12px;color:#bdc9e6}
+#player-status:empty{display:none}
+.player-original{margin-left:auto;flex:none;align-self:center;font-size:12px;color:#ffd181;white-space:nowrap}
 @media(max-width:620px){
   #player.film-player{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-left:0;border-right:0}
-  .player-head{padding:16px 17px 13px}
+  .player-head{padding:max(16px,env(safe-area-inset-top)) 17px 13px}
   .player-head h2{font-size:22px}
-  .player-stage video{max-height:46dvh}
-  #player.film-player{grid-template-rows:auto auto 1fr}
-  .player-foot{padding:12px 17px 14px}
-  .player-footnote{font-size:8.5px}
+  .player-foot{gap:6px 10px;padding:10px 14px max(12px,env(safe-area-inset-bottom))}
+  #player-quality{font-size:16px}
   .player-original{font-size:11.5px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #player.film-player{height:100dvh;width:100vw;max-width:none;max-height:100dvh}
+  .player-head,.player-foot{padding:3px max(12px,env(safe-area-inset-right)) 3px max(12px,env(safe-area-inset-left));align-items:center}
+  .player-foot{padding-bottom:max(3px,env(safe-area-inset-bottom))}
+  .player-head h2{font-size:16px}
+  .player-eyebrow,.player-meta{display:none}
+  .player-stage video{height:100%;max-height:calc(100dvh - 96px - env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){#player[open]{animation:none}}
 

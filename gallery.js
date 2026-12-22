@@ -1,7 +1,8 @@
 // A perspective camera in a concentric gallery. Walls use curved canvas strips;
 // mounted prints are projected DOM planes so local files stay sharp and clickable.
 window.createTour = function(host,api) {
-  const chapters=window.PORTFOLIO, TAU=Math.PI*2, step=TAU/24;
+  const chapters=window.PORTFOLIO, TAU=Math.PI*2, stops=24, step=TAU/stops;
+  const shift=side=>side<0?.058:0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const touch=matchMedia('(pointer: coarse), (hover: none)');
   const sky=host.querySelector('.panorama');
@@ -15,13 +16,15 @@ window.createTour = function(host,api) {
   let active=false, raf=0, pose, target, focus=null, drag, selected=0;
   let W,H,F,lens,portrait,offset,cy,sy,cp,sp, last=0, glide, wheelUntil=0, handed=1, dirty=true,walkOrigin=null;
   const signs=host.parentNode.querySelector('#wayfinding');
+  const lensButtons=host.parentNode.querySelectorAll('#tour-lens button');
+  let closeView=false;
   signs.innerHTML=chapters.map(()=>'<i></i>').join('');
   function sign(n){Array.from(signs.children).forEach((s,i)=>s.classList.toggle('lit',i===n))}
   // Each passage shows both image and label, and wraps indefinitely.
   for(let side of [1,-1]){
-    const count=side===1?24:18;
-    for(let i=0;i<count;i++){
-      const slot={side,a:-i*TAU/count-(side<0?.044:0),idx:mod(i+(side<0?3:0)),r:side>0?17.79:12.34,
+    // Keep the inner print one project behind the outer wall at every stop.
+    for(let i=0;i<stops;i++){
+      const slot={side,a:-i*step-shift(side),idx:mod(i-(side<0?1:0)),r:side>0?17.79:12.34,
         w:side>0?3.42:2.92, h:side>0?2.10:1.825, y:2.33};
       sites.push(slot);
     }
@@ -36,19 +39,22 @@ window.createTour = function(host,api) {
     api.setCover(card.querySelector('img'),c);
     rail.append(card);cards.push(card);
   }
-  const walk=th=>({th,r:portrait?15.3:15.6,yaw:portrait?.133:-.23,y:2.025,pitch:portrait?-.032:-.043,zoom:1});
+  const closeUp=()=>portrait && closeView;
+  const walk=th=>({th,r:closeUp()?15.3:15.6,yaw:closeUp()?.133:-.23,y:2.025,pitch:portrait?-.032:-.043,zoom:1});
   function measure(){
     if(!active) return;
     W=host.clientWidth; H=host.clientHeight; if(!W||!H)return;
     const previous=offset;
-    portrait=W/H<.93;offset=portrait?.372:clamp(.325+(1.6-W/H)*.062,.305,.372);
+    portrait=W/H<=.93;
+    offset=portrait?(closeView?.372:.314):clamp(.325+(1.6-W/H)*.062,.305,.372);
     if(touch.matches&&!portrait)offset=Math.max(offset,.344);
     const pixelRatio=Math.min(devicePixelRatio||1,1.6,Math.sqrt(3350000/(W*H)));
     canvas.width=Math.round(W*pixelRatio);canvas.height=Math.round(H*pixelRatio);
     base.width=canvas.width;base.height=canvas.height;
     for(const c of [dynamic,fixed])c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     lens=H/(2*Math.tan((portrait?71:61)*Math.PI/360));
-    if(portrait)lens=Math.min(lens,W*1.57);
+    // Fit both walls by horizontal field of view, independent of phone height.
+    lens=Math.min(lens,W*(closeUp()?1.57:.55));
     F=lens;
     if(pose&&!glide) {
       const change=offset-previous;target+=change;
@@ -57,6 +63,12 @@ window.createTour = function(host,api) {
     }
     dirty=true;queue();
   }
+  lensButtons.forEach((button,i)=>button.addEventListener('click',()=>{
+    if(glide||focus||!active||closeView===Boolean(i))return;
+    closeView=Boolean(i);
+    lensButtons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    measure();
+  }));
   function front(e){
     const needed=Math.max(e.w*lens/(W*(portrait?.84:.74)),e.h*lens/(H*.555));
     const distance=clamp(needed,2.65,5.12);
@@ -112,7 +124,7 @@ window.createTour = function(host,api) {
     }
     return tile;
   }
-  const lampMap=lightMap(),poolMap=lightMap(true);
+  let lampMap,poolMap;
   function cast(tile,r,a,side){
     const floor=tile===poolMap;
     const start=floor?0:3.96;
@@ -161,9 +173,9 @@ window.createTour = function(host,api) {
       ctx.save();
       band(12.21,17.99,0,null);
       for(let side of [1,-1]){
-        const r=side>0?18:12.2,delta=side>0?step:TAU/18;
+        const r=side>0?18:12.2;
         for(let i=-3;i<=7;i++){
-          const a=mod(-pose.th-(side<0?.044:0),delta)-i*delta;
+          const a=mod(-pose.th-shift(side),step)-i*step;
           if(side<0&&Math.abs(a)>Math.acos(12.2/pose.r))continue;
           cast(poolMap,r,a,side);
         }
@@ -186,13 +198,12 @@ window.createTour = function(host,api) {
       trim(4.90,4.92,'#090d2178');
       }
       if(ctx===fixed)continue;
-      const delta=side>0?step:TAU/18;
       ctx.save();
       trim(.20,roof-.36,null);
       for(let i=-4;i<10;i++){
-        const a=mod(-pose.th-(side<0?.044:0),delta)-i*delta;
+        const a=mod(-pose.th-shift(side),step)-i*step;
         if(a<end-.2||a>start+.2)continue;
-        const line=a-delta/2;
+        const line=a-step/2;
         if(line>end&&line<start)strip(r,.22,r,roof-.35,line,line+.001,1,'#060d2152');
         if(a<end||a>start)continue;
         const v=project(r,a,3.75);if(v[2]<.45)continue;
@@ -217,7 +228,12 @@ window.createTour = function(host,api) {
     for(const e of sites){
       const d=nearby(e.a,pose.th)-pose.th;
       if(Math.abs(d)>(e.side<0?limit-.045:limit+.74))continue;
+      // A print beside the camera can project several screen widths past the
+      // left edge. Fade it out before it is magnified into a partial duplicate.
+      const edge=e.side<0&&!focus&&!glide?clamp((-d-.17)/.06,0,1):1;
+      if(!edge)continue;
       const center=project(e.r,d,e.y);
+      if(center[2]<.65)continue;
       // A frame plane is mapped with homogeneous coordinates; image, mat, and
       // label share the same plane, so receding edges have true perspective.
       const along=e.side*e.w/640, up=e.h/400;
@@ -227,7 +243,6 @@ window.createTour = function(host,api) {
       const down=project(e.r,d,e.y+e.h*.5-up);
       const ay=A.map((v,i)=>down[i]-v);
       const p=A.map((v,i)=>v-ax[i]*320);
-      if(center[2]<.65)continue;
       const corners=[[0,0],[640,0],[640,480],[0,480]].map(([x,y])=>p.map((v,k)=>v+x*ax[k]+y*ay[k]));
       if(corners.some(q=>q[2]<.22)) continue;
       const xs=corners.map(q=>q[0]/q[2]+W*.5),ys=corners.map(q=>q[1]/q[2]+H*.5);
@@ -238,7 +253,7 @@ window.createTour = function(host,api) {
       const inv=1/p[2];
       node.style.transform='matrix3d('+[ax[0]*inv,ax[1]*inv,0,ax[2]*inv,ay[0]*inv,ay[1]*inv,0,ay[2]*inv,0,0,1,0,p[0]*inv,p[1]*inv,0,1].join(',')+')';
       node.style.zIndex=String(Math.round(3500/center[2]));
-      node.style.opacity=String(clamp(1.18-center[2]*.031,.61,1));
+      node.style.opacity=String(edge*clamp(1.18-center[2]*.031,.61,1));
       if(!touch.matches)node.style.setProperty('--glaze',(clamp(center[0]/center[2]/W,-.55,.55)*135).toFixed(1)+'%');
       node.classList.toggle('is-focused',e===focus);
       node.classList.toggle('is-current',!focus&&e.side===1&&e.idx===selected);
@@ -382,6 +397,7 @@ window.createTour = function(host,api) {
     sync(idx){if(idx!==selected){selected=idx;sign(idx);focus=nearest(idx);pose=front(focus);target=pose.th;walkOrigin=pose.th+offset;draw()}},
     pause(){active=false;drag=null;cancelAnimationFrame(raf);raf=0;host.classList.remove('dragging');},
     resume(idx,returning=false){
+      lampMap??=lightMap();poolMap??=lightMap(true);
       active=true;measure();selected=idx;sign(idx);glide=null;last=performance.now();
       wheelUntil=performance.now()+(returning?160:445);
       if(returning&&focus) {

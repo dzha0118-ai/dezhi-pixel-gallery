@@ -6,8 +6,18 @@
   // One download per cover for the index and both walls. Keep the embedded
   // image in place until the browser has decoded its higher resolution copy.
   const previews = JSON.parse(document.getElementById('gallery-covers')?.textContent || '{}');
-  const mobile = matchMedia('(max-width: 1024px), (pointer: coarse)').matches;
   const downloads = new Map();
+  const covers = new Map();
+  function whenNear(element, callback, margin = 0) {
+    if (!window.IntersectionObserver) { callback(); return }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        callback();
+      }
+    }, { rootMargin: margin + 'px' });
+    observer.observe(element);
+  }
   function loadCover(src) {
     return new Promise((resolve,reject) => {
       const image = new Image();
@@ -23,11 +33,22 @@
     const src = project.poster, entry = previews[src];
     if (!entry) { img.src = src; return }
     img.src = entry.preview;
-    if (!downloads.has(src)) {
-      const [first, second] = mobile ? [entry.file, src] : [src, entry.file];
-      downloads.set(src, loadCover(first).catch(() => loadCover(second)).catch(() => entry.preview));
-    }
-    downloads.get(src).then(url => { if (img.getAttribute('src') !== url) img.src = url });
+    if (!covers.has(src)) covers.set(src, []);
+    covers.get(src).push(img);
+  }
+  function upgradeCover(project) {
+    const src=project.poster, entry=previews[src];
+    if (!entry || downloads.has(src)) return;
+    const job=loadCover(entry.file).catch(()=>loadCover(src)).then(url=>{
+      for(const img of covers.get(src)||[]) img.src=url;
+    }).catch(()=>downloads.delete(src));
+    downloads.set(src,job);
+  }
+  function upgradeGallery() {
+    if(!gallery.open) return;
+    const visible=Array.from(viewport.querySelectorAll('.frame:not([hidden])'),el=>items[+el.dataset.idx]);
+    upgradeCover(items[current]);
+    visible.forEach(upgradeCover);
   }
   // Also cover a failed original in a detail view, or a failed cache revalidation.
   document.addEventListener('error', e => {
@@ -119,7 +140,10 @@
         <b>${c.title}</b><span class="card-desc">${c.teaser||c.summary}</span>
       </span><span class="jump" aria-hidden="true">↗</span>
     </a>`).join('');
-  document.querySelectorAll('#work-grid .cover-wrap img').forEach((img,i) => setCover(img,projects[i]));
+  document.querySelectorAll('#work-grid .cover-wrap img').forEach((img,i) => {
+    setCover(img,projects[i]);
+    whenNear(img,()=>upgradeCover(projects[i]));
+  });
 
   // 关于区：3D 荣誉档案轮播。自动巡展，悬停/聚焦暂停，可手动切换并展开完整荣誉墙。
   const profileItem=items.find(c=>c.id==='profile');
@@ -131,11 +155,11 @@
       const slide=document.createElement('button'),card=document.createElement('span'),img=new Image();
       slide.type='button';slide.className='honor-slide';slide.dataset.index=i;
       slide.setAttribute('aria-label','荣誉档案 '+(i+1)+' / '+honors.length+'：'+item.title+'，'+item.kind+(item.year?'，'+item.year:''));
-      card.className='honor-card';img.loading='lazy';img.src=item.src;img.alt=item.title;img.draggable=false;
+      card.className='honor-card';img.alt=item.title;img.draggable=false;
       card.append(img);slide.append(card);honorStage.append(slide);return slide;
     });
     honors.forEach(()=>dots.append(document.createElement('i')));
-    let active=0,timer=0,hold=false,playing=!reduced.matches;
+    let active=0,timer=0,hold=false,playing=!reduced.matches,inView=false;
     const DWELL=3600;
     function updateToggle(){
       toggle.hidden=reduced.matches;
@@ -145,13 +169,17 @@
     }
     function schedule(){
       clearTimeout(timer);
-      if(playing&&!hold&&!document.hidden&&!details.open&&!gallery.open) timer=setTimeout(()=>{active=(active+1)%honors.length;render()},DWELL);
+      if(inView&&playing&&!hold&&!document.hidden&&!details.open&&!gallery.open) timer=setTimeout(()=>{active=(active+1)%honors.length;render()},DWELL);
     }
     function render(){
       const n=honors.length;
       slides.forEach((slide,i)=>{
         let d=(i-active+n)%n;if(d>n/2)d-=n;
         const a=Math.abs(d);
+        if(inView&&a<=2){
+          const img=slide.querySelector('img');
+          if(!img.hasAttribute('src'))exhibit.thumbnail(img,honors[i].src);
+        }
         slide.style.setProperty('--tx',(d*46)+'%');
         slide.style.setProperty('--tz',(-a*118)+'px');
         slide.style.setProperty('--ry',(d*-27)+'deg');
@@ -191,6 +219,10 @@
     showcase.addEventListener('focusout',e=>{if(!showcase.contains(e.relatedTarget)){hold=false;schedule()}});
     document.addEventListener('visibilitychange',schedule);
     reduced.addEventListener('change',()=>{if(reduced.matches)playing=false;updateToggle();render()});
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      render();
+    },{rootMargin:'120px'}).observe(showcase);
     updateToggle();render();
   }
 
@@ -202,6 +234,7 @@
     $('#tour-number').textContent=number(i+1)+' / '+number(items.length);
     $('#tour-title').textContent=items[i].title;
     $('#open-work span').textContent=items[i].website?'访问网站':'查看项目';
+    if(gallery.open)upgradeCover(items[i]);
   }
   const tour=window.createTour(viewport,{select:cue,open:showFromGallery,setCover});
   let ignoreScrollUntil=0;
@@ -209,6 +242,7 @@
     if(gallery.open||details.open||portal.open)return;
     gallery.showModal();
     viewport.focus({preventScroll:true});cue(i);tour.resume(i);
+    requestAnimationFrame(upgradeGallery);
     chime([261.63,392,523.25]);
     if(!reduced.matches)gallery.animate([{opacity:0,transform:'translateY(11vh) scale(.97)'},{opacity:1,transform:'none'}],{duration:575,easing:'cubic-bezier(.2,.75,.21,1)'});
   }
@@ -285,7 +319,8 @@
     const w=good?from.width:dest.width*.7,h=good?from.height:dest.height*.7;
     const x=good?from.left:dest.x+(dest.width-w)/2,y=good?from.top:dest.y+(dest.height-h)/2;
     const frame=document.createElement('div');frame.className='flyer';
-    frame.style.cssText='left:'+dest.x+'px;top:'+dest.y+'px;width:'+dest.width+'px;height:'+dest.height+'px;background-image:url("'+c.poster+'")';
+    const poster=covers.get(c.poster)?.[0]?.src||c.poster;
+    frame.style.cssText='left:'+dest.x+'px;top:'+dest.y+'px;width:'+dest.width+'px;height:'+dest.height+'px;background-image:url("'+poster+'")';
     details.append(frame);
     const start='translate3d('+(x-dest.left)+'px,'+(y-dest.top)+'px,0) scale('+w/dest.width+','+h/dest.height+')';
     fly=frame.animate([{transform:start,opacity:1},{transform:'none',opacity:1,offset:.68},{transform:'none',opacity:0}],{duration:610,easing:'cubic-bezier(.23,.68,.27,1)',fill:'both'});
@@ -311,7 +346,7 @@
     if(portal.open||!item?.website)return;
     tour.pause();stopVideo();
     const img=print.querySelector('img'),link=portal.querySelector('a');
-    img.src=item.poster;img.alt=item.title;
+    img.src=covers.get(item.poster)?.[0]?.src||item.poster;img.alt=item.title;
     link.href=item.website;link.textContent='进入 '+item.title+' ↗';
     portal.showModal();
     const dest=print.getBoundingClientRect();
@@ -390,7 +425,7 @@
       ${c.stats?'<div class="case-stats">'+c.stats.map(([n,t])=>`<div class="case-stat"><b>${n}</b><span>${t}</span></div>`).join('')+'</div>':''}
       ${c.accordion?.length?`<div class="case-notes">${c.accordion.map(([k,t],idx)=>`<section><span class="mono section-no">${number(idx+1)}</span><h3>${k}</h3><p>${t}</p></section>`).join('')}</div>`:''}
       <div class="case-foot"><button type="button" class="pill" id="see-room">${gallery.open?'返回环廊':'在展厅查看'} ↗</button>
-      <a class="next-case" ${projectLink(next)}><img src="${next.poster}" alt=""><span><small class="mono">NEXT / ${next.website?'访问网站':'下一件'}</small><b>${next.title}</b></span><em>${next.website?'↗':'→'}</em></a></div>`;
+      <a class="next-case" ${projectLink(next)}><img loading="lazy" src="${previews[next.poster]?.file||next.poster}" alt=""><span><small class="mono">NEXT / ${next.website?'访问网站':'下一件'}</small><b>${next.title}</b></span><em>${next.website?'↗':'→'}</em></a></div>`;
     if(!details.open)details.showModal();
     details.scrollTop=0;
     voyage.mount(details.querySelector('.case-atmosphere canvas'));
@@ -411,7 +446,7 @@
       jumpToHonors=false;
     }
     else if(c.films)cleanup=exhibit.movies(media,c.films);
-    else media.innerHTML=`<figure class="case-poster ${c.id}"><img class="cover-print" src="${image}" alt="${c.title}" width="1024" height="640"><figcaption>${c.caption}</figcaption></figure>`;
+    else media.innerHTML=`<figure class="case-poster ${c.id}"><img class="cover-print" data-original="${image}" src="${previews[image]?.file||image}" alt="${c.title}" width="1024" height="640"><figcaption>${c.caption}</figcaption></figure>`;
     if(c.id==='international'&&window.PRACTICE_WEBSITE) {
       const site=document.createElement('a');
       site.href=window.PRACTICE_WEBSITE;site.target='_blank';site.rel='noopener';site.className='line-link site-link';
@@ -424,7 +459,11 @@
       source.href=coverPhoto.source;source.target='_blank';source.rel='noopener';source.textContent='　来源 ↗';
       media.querySelector('figcaption').append(source);
     }
-    exhibit.photos(content,c);
+    const stopPhotos=exhibit.photos(content,c);
+    if(stopPhotos){
+      const stopMedia=cleanup;
+      cleanup=()=>{stopPhotos();stopMedia?.()};
+    }
     $('#see-room').onclick=()=>{const entered=gallery.open;closeDetails();if(!entered)enterTour(i)};
     if(document.activeElement!==content.querySelector('#credentials')){
       const heading=$('#case-heading');

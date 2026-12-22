@@ -2,7 +2,7 @@
 window.lightCampus=function(canvas,sky,reduced){
   const c=canvas.getContext('2d'), {sin,cos,PI,round}=Math;
   const plate=new Image();
-  plate.src='./assets/southeast.webp';
+  plate.src='./assets/fast/campus.webp';
   c.imageSmoothingEnabled=false;
   function glow(color){
     const tile=document.createElement('canvas');

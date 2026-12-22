@@ -19,7 +19,6 @@ window.createVoyage = function createVoyage(dialog, reduced) {
     catch(error){if(error.name!=='SecurityError')throw error}
     if(ctx)paint();
   };
-  source.src='./assets/print-tones.webp';
 
   function measure(){
     if(!canvas||!dialog.open)return;
@@ -158,6 +157,7 @@ window.createVoyage = function createVoyage(dialog, reduced) {
     cursor.energy=cursor.target=0;
   }
   return {unmount,mount(el){
+    if(!source.src)source.src='./assets/print-tones.webp';
     unmount();canvas=el;
     size.observe(dialog);size.observe(dialog.querySelector('#case-content'));
     measure();update();

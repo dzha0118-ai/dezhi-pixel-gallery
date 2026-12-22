@@ -25,5 +25,6 @@ window.EXHIBIT_PHOTOS = {
 // 再加影片时，在下列数组中复制一项，用逗号隔开。首部影片的 poster 用作展墙画面。
 window.ONBOARDING_FILMS = [
       { title: '文化三场景', version: 'V09', duration: '00:59.5',
+        mobile: 'assets/fast/culture-v09-480.mp4', hd: 'assets/fast/culture-v09-720.mp4',
         src: 'assets/momenta-culture-v09.mp4', poster: 'assets/culture-v09.webp' }
     ];
