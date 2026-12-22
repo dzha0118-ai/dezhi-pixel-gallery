@@ -6,7 +6,6 @@ function playOverture() {
   const button = document.getElementById('overture');
   const canvas = button.querySelector('canvas');
   const skip = button.querySelector('span');
-  const extended = root.dataset.overtureWait === 'extended';
   const ctx = canvas.getContext('2d');
   const stage = document.querySelector('.hero-stage');
   const pool = stage.querySelector('.water-fx');
@@ -17,6 +16,7 @@ function playOverture() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const listeners = [];
   const plate = new Image();
+  let sourceScale=1;
   const dry=document.createElement('canvas'),floor=document.createElement('canvas');
   const end = 2460, handoff = 1860;
   const {sin,cos,PI,min,max} = Math;
@@ -45,7 +45,6 @@ function playOverture() {
     cancelAnimationFrame(frame);
     clearTimeout(watchdog);
     delete root.dataset.overture;
-    delete root.dataset.overtureWait;
     button.hidden=true;
     for(const el of [mast,copy,figure,scrollCue]){
       el.style.removeProperty('opacity');
@@ -57,16 +56,15 @@ function playOverture() {
     dry.width=floor.width=1;
     if(presented)try {sessionStorage.setItem('dz:threshold','seen')} catch {}
   }
-  if(!ctx || reduced.matches || location.hash || window.scrollY>3){finish();return}
+  if(!ctx || reduced.matches ||  window.scrollY>3){finish();return}
   button.hidden=false;
-  if(extended)skip.textContent='加载开场中 · 点击跳过';
+  skip.textContent='跳过';
   listen(button,'click',finish);
   listen(window,'keydown',e=>{
     if(button.hidden)return;
     if(['Escape','Enter',' ','PageDown','ArrowDown'].includes(e.key)){
-      e.preventDefault();e.stopPropagation();
-    }
-    finish();
+      e.preventDefault();e.stopPropagation();finish();
+    }else if(e.key==='Tab')finish();
   },{capture:true});
   listen(window,'wheel',e=>{
     if(button.hidden||e.ctrlKey||!e.deltaY)return;
@@ -90,17 +88,18 @@ function playOverture() {
     e.stopPropagation();
     finish();
   },{passive:false});
-  listen(window,'hashchange',finish);
+  listen(window,'hashchange',()=>{if(/^#(case\/|work$|about$|top$)/.test(location.hash))finish()});
   listen(window,'pagehide',finish);
   if(reduced.addEventListener)listen(reduced,'change',finish);
   else if(reduced.addListener){reduced.addListener(finish);listeners.push(()=>reduced.removeListener(finish))}
 
   function size(){
-    if(button.hidden)return;
+    if(button.hidden||!plate.naturalWidth)return;
     stage.style.removeProperty('transform');
     w=button.clientWidth;h=button.clientHeight;
     // Bound the cost on high-DPI / 4K screens. No readback, including on file://.
-    dpr=min(2,window.devicePixelRatio||1,Math.sqrt(2350000/(w*h)));
+    if(!w||!h)return;
+    dpr=min(1.6,window.devicePixelRatio||1,Math.sqrt(1800000/(w*h)));
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     scale=min(max(w/1536,h/960),w/900);
     prepareFloor();
@@ -118,7 +117,7 @@ function playOverture() {
     const g=dry.getContext('2d');
     for(let x=0;x<384;x++){
       const sx=x<192?548+x*.32:922+(x-192)*.32;
-      g.drawImage(plate,sx,598,1,332,x,0,1,332);
+      g.drawImage(plate,sx*sourceScale,598*sourceScale,sourceScale,332*sourceScale,x,0,1,332);
     }
     g.globalCompositeOperation='destination-in';
     const fade=g.createLinearGradient(0,0,384,0);
@@ -156,7 +155,7 @@ function playOverture() {
     for(let i=0;i<height;i+=4){
       const src=958-Math.abs(48-((i+48)%96));
       const wave=sin(i*.22)*min(i*.19,7);
-      g.drawImage(plate,0,src,1536,2,wave, i,1536,4);
+      g.drawImage(plate,0,src*sourceScale,plate.naturalWidth,2*sourceScale,wave,i,1536,4);
     }
     const veil=g.createLinearGradient(0,0,0,height);
     veil.addColorStop(0,'rgba(5,9,24,0)');
@@ -167,10 +166,10 @@ function playOverture() {
 
   function gallery(t){
     if(extra){
-      ctx.drawImage(plate,0,0,1536,12,0,-extra-2,1536,extra+3);
+      ctx.drawImage(plate,0,0,plate.naturalWidth,12*sourceScale,0,-extra-2,1536,extra+3);
       ctx.drawImage(floor,0,959,1536,extra+3);
     }
-    ctx.drawImage(plate,0,0);
+    ctx.drawImage(plate,0,0,1536,960);
     const flow=ease(380,780,t);
     if(flow<1){
       ctx.save();
@@ -311,51 +310,46 @@ function playOverture() {
     if(lift)el.style.translate='0 '+(1-p)*lift+'px';
   }
 
-  // rAF supplies the display clock. Ease over a single missed refresh rather
-  // than teleporting the camera across a large slice of the painting.
+  // Only advance the clock on visible frames. A WeChat window may preload
+  // the document in the background before displaying its first frame.
   let progress=0;
   function tick(now){
-    if(finished)return;
-    started??=now;
-    progress+=min(now-started-progress,38);
+    frame=0;
+    if(finished||document.hidden)return;
+    if(started!==undefined)progress+=min(65,now-started);
+    started=now;
     if(progress>=end){finish();return}
-    draw(progress);
+    try {draw(progress)} catch {finish();return}
+    if(!presented){
+      root.dataset.overture='playing';
+      presented=true;
+    }
     frame=requestAnimationFrame(tick);
   }
-
-  function start(){
-    if(finished)return;
-    if(!root.dataset.overture || location.hash || scrollY>3 || reduced.matches){
-      finish();return;
-    }
-    if(document.hidden)return;
-    clearTimeout(watchdog);
-    watchdog=setTimeout(finish,end+450);
-    prepare();size();
-    draw(0);
-    skip.textContent='跳过';
-    presented=true;
-    root.dataset.overture='playing';
-    frame=requestAnimationFrame(tick);
+  function resume(){
+    if(finished||document.hidden||!plate.naturalWidth||frame)return;
+    if(scrollY>3||reduced.matches){finish();return}
+    if(!button.clientWidth||!button.clientHeight)return;
+    try {
+      if(!presented){
+        sourceScale=plate.naturalWidth/1536;
+        prepare();size();
+      }
+      started=undefined;
+      clearTimeout(watchdog);
+      watchdog=setTimeout(finish,7000);
+      frame=requestAnimationFrame(tick);
+    } catch {finish()}
   }
   listen(document,'visibilitychange',()=>{
-    if(document.hidden && started!==undefined)finish();
-    else if(!document.hidden && ready && !frame)start();
+    if(document.hidden){
+      cancelAnimationFrame(frame);frame=0;clearTimeout(watchdog);
+    }else resume();
   });
-  let ready=false;
-  watchdog=setTimeout(finish,extended ? 10000 : 2300);
-  const campus=new Image();
-  function loadImage(image,src){
-    return new Promise((resolve,reject)=>{
-      image.onload=()=>resolve();
-      image.onerror=reject;
-      image.src=src;
-      if(image.complete&&image.naturalWidth)resolve();
-    });
-  }
-  Promise.all([loadImage(plate,'./assets/fast/opening.webp'),loadImage(campus,'./assets/fast/campus.webp')]).then(()=>{
-    ready=true;start();
-  }).catch(finish);
+  listen(window,'pageshow',resume);
+  listen(window,'resize',resume);
+  plate.onload=resume;
+  plate.onerror=finish;
+  plate.src=button.dataset.scene;
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',playOverture,{once:true});
-else playOverture();
+playOverture();

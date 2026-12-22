@@ -3,39 +3,121 @@
   const overlay=document.querySelector('#zoomed');
   let data=[],pick=0,zoomRequest=0;
   const asset=a=>a.src||'assets/collection/'+a.id+'.webp';
-  const thumbnails=new Map();
+  // Previews and the first scene arrive with the HTML. All network images
+  // are upgrades, so a timeout can never clear a frame or a photo.
+  const covers=JSON.parse(document.getElementById('gallery-covers').textContent);
+  const previews=JSON.parse(document.getElementById('photo-previews').textContent);
+  const backupBase={
+    'dzha0118-ai.github.io':'https://dzha0118-dezhi-pixel-gallery.static.hf.space/',
+    'dzha0118-dezhi-pixel-gallery.static.hf.space':'https://dzha0118-ai.github.io/dezhi-pixel-gallery/'
+  }[location.hostname];
   const smallPhoto=src=>src.replace(/^(\.\/)?assets\/(collection|practice|honors)\/(.+)\.webp$/, 'assets/fast/$2/$3.jpg?v=2');
-  function thumbnail(img,src) {
-    const small=smallPhoto(src);
+  const embedded=src=>covers[src]?.preview||previews[src];
+  const pending=new Map(), loaded=new Map();
+  function readImage(url,priority,timeout){
+    return new Promise((resolve,reject)=>{
+      const image=new Image();
+      image.fetchPriority=priority;
+      const fail=()=>{
+        clearTimeout(timer);
+        image.onload=image.onerror=null;
+        image.removeAttribute('src');
+        reject();
+      };
+      const timer=setTimeout(fail,timeout);
+      image.onerror=fail;
+      image.onload=async()=>{
+        try { await image.decode?.() } catch { /* naturalWidth still confirms a usable image. */ }
+        if(!image.naturalWidth){fail();return}
+        clearTimeout(timer);
+        image.onload=image.onerror=null;
+        resolve(image);
+      };
+      image.src=url;
+    });
+  }
+  function requestImage(src,priority='auto'){
+    if(loaded.has(src))return Promise.resolve(loaded.get(src));
+    if(pending.has(src))return pending.get(src);
+    const job=(async()=>{
+      if(!navigator.onLine&&location.protocol!=='file:')return null;
+      const paths=[src];
+      if(backupBase&&/^(\.\/)?assets\//.test(src))paths.push(new URL(src,backupBase).href);
+      if(priority!=='low'||paths.length===1)paths.push(src);
+      for(const path of paths){
+        try{
+          const img=await readImage(path,priority,priority==='high'?12000:6500);
+          // Hold only display-size files. Full prints are released by the lightbox.
+          if(/^assets\/(gallery|fast)\//.test(src))loaded.set(src,img);
+          return img;
+        }catch{}
+      }
+      return null;
+    })().finally(()=>pending.delete(src));
+    pending.set(src,job);
+    return job;
+  }
+  function preview(img,src){
     img.decoding='async';
+    const fallback=embedded(src);
     img.onerror=()=>{
       img.onerror=null;
-      if(small!==src)img.src=src;
+      if(fallback)img.src=fallback;
     };
-    img.onload=()=>thumbnails.set(src,img.currentSrc||img.src);
-    img.src=small;
+    img.src=fallback||src;
   }
+  function upgrade(img,src){
+    requestImage(src).then(image=>{
+      if(!img.isConnected)return;
+      if(image){delete img.dataset.pendingUpgrade;img.src=image.src}
+      else img.dataset.pendingUpgrade=src;
+    });
+  }
+  function thumbnail(img,src){
+    preview(img,src);
+    upgrade(img,smallPhoto(src));
+  }
+  function cover(img,src){
+    preview(img,src);
+    upgrade(img,covers[src]?.file||src);
+  }
+  // Keep bandwidth available for the active project and pause prefetch while
+  // video is open. A direct visit to a project never waits behind this queue.
+  const warmList=[...Object.values(covers).map(entry=>entry.file),...Object.keys(previews).map(smallPhoto)];
+  let warming=0, paused=false;
+  function warm(){
+    if(paused||document.hidden||document.querySelector('dialog[open]'))return;
+    const slow=navigator.connection?.saveData||/2g|3g/.test(navigator.connection?.effectiveType);
+    const limit=slow?1:2;
+    while(warming<limit&&warmList.length){
+      if(slow&&!warmList[0].startsWith('assets/gallery/'))return;
+      const src=warmList.shift();
+      if(loaded.has(src)||pending.has(src))continue;
+      warming++;
+      requestImage(src,'low').then(image=>{if(!image)paused=true}).finally(()=>{warming--;warm()});
+    }
+  }
+  window.addEventListener('online',()=>{
+    paused=false;
+    document.querySelectorAll('img[data-pending-upgrade]').forEach(img=>upgrade(img,img.dataset.pendingUpgrade));
+    if(overlay.open)enlarge(pick);
+    warm();
+  });
+  window.addEventListener('load',warm,{once:true});
+  document.addEventListener('visibilitychange',warm);
+  document.addEventListener('close',warm,true);
   function enlarge(i) {
     pick=(i+data.length)%data.length;
     const item=data[pick],img=overlay.querySelector('img');
     overlay.querySelectorAll('.lightbox-controls button').forEach(b=>b.hidden=data.length===1);
     const src=asset(item), ticket=++zoomRequest;
-    const preview=thumbnails.get(src)||item.preview;
-    img.onerror=null;
+    const previewURL=loaded.get(smallPhoto(src))?.src||loaded.get(covers[src]?.file)?.src||item.preview||embedded(src);
     img.alt=item.title;
-    if(preview && !preview.endsWith(src)){
-      img.src=preview;
-      const hd=new Image();
-      hd.onload=async()=>{
-        try { await hd.decode?.() } catch { return }
-        if(overlay.open&&ticket===zoomRequest)img.src=src;
-      };
-      hd.src=src;
-    }else{
-      const fallback=smallPhoto(src);
-      if(fallback!==src)img.onerror=()=>{img.onerror=null;img.src=fallback};
-      img.src=src;
-    }
+    img.onerror=()=>{img.onerror=null;if(embedded(src))img.src=embedded(src)};
+    img.src=previewURL||src;
+    requestImage(src,'high').then(hd=>{
+      if(hd&&overlay.open&&ticket===zoomRequest)img.src=hd.src;
+    });
     overlay.querySelector('#zoom-title').textContent=item.kind+' / '+item.title;
     overlay.querySelector('#zoom-count').textContent=num(pick+1)+' / '+data.length;
     if(!overlay.open)overlay.showModal();
@@ -110,11 +192,6 @@
   const playerClose=player.querySelector('#player-close');
   const quality=player.querySelector('#player-quality'), status=player.querySelector('#player-status');
   const retry=player.querySelector('#player-retry');
-  // Only the two public copies share media. Local previews stay entirely local.
-  const backupBase={
-    'dzha0118-ai.github.io':'https://dzha0118-dezhi-pixel-gallery.static.hf.space/',
-    'dzha0118-dezhi-pixel-gallery.static.hf.space':'https://dzha0118-ai.github.io/dezhi-pixel-gallery/'
-  }[location.hostname];
   let release=null;
   function closePlayer(){
     release?.();release=null;
@@ -144,7 +221,7 @@
       status.textContent='加载中…';
       retry.hidden=true;
       const v=video=document.createElement('video');
-      v.controls=true;v.playsInline=true;v.preload='metadata';v.poster=f.poster;
+      v.controls=true;v.playsInline=true;v.preload='metadata';v.poster=loaded.get(covers[f.poster]?.file)?.src||embedded(f.poster)||f.poster;
       v.setAttribute('aria-label',f.title);
       function failed(timeout=false){
         if(video!==v)return;
@@ -154,7 +231,8 @@
         // copy once, keeping the playhead and preferring the lighter stream.
         const shouldPlay=v.error?resume:!v.paused;
         if(!attempt&&backupBase&&f.mobile&&level!=='src')return load('mobile',shouldPlay,1);
-        if(attempt<2&&f[other]&&(!timeout||level==='hd'))return load(other,shouldPlay,2);
+        if(attempt===1&&f.mobile)return load('mobile',shouldPlay,2);
+        if(attempt<3&&f[other]&&(!timeout||level==='hd'))return load(other,shouldPlay,3);
         status.textContent=timeout?'正在缓冲':'加载失败';
         retry.hidden=false;
       }
@@ -192,9 +270,13 @@
   function movies(parent,films){
     parent.innerHTML='<div class="reel-wall">'+
       '<div class="reel-head"><div><div class="mono reel-eyebrow"><i aria-hidden="true"></i> FILM ARCHIVE</div><h3>影像目录</h3></div><span class="mono reel-count">共 '+films.length+' 部成片</span></div>'+
-      '<div class="reel-list">'+films.map((f,i)=>`<button class="reel-item" type="button" data-film="${i}" style="--reel-i:${i}" aria-label="播放影片：${f.title}"><span class="reel-index mono">${num(i+1)}</span><span class="reel-thumb"><img src="${f.poster}" alt="" loading="lazy"><i class="reel-play" aria-hidden="true"></i></span><span class="reel-copy"><small class="mono">FILM ${num(i+1)}</small><b>${f.title}</b><small class="reel-meta">${[f.version,f.duration].filter(Boolean).join(' · ')}</small></span><span class="reel-arrow" aria-hidden="true">↗</span></button>`).join('')+'</div>'+
+      '<div class="reel-list">'+films.map((f,i)=>`<button class="reel-item" type="button" data-film="${i}" style="--reel-i:${i}" aria-label="播放影片：${f.title}"><span class="reel-index mono">${num(i+1)}</span><span class="reel-thumb"><img alt=""><i class="reel-play" aria-hidden="true"></i></span><span class="reel-copy"><small class="mono">FILM ${num(i+1)}</small><b>${f.title}</b><small class="reel-meta">${[f.version,f.duration].filter(Boolean).join(' · ')}</small></span><span class="reel-arrow" aria-hidden="true">↗</span></button>`).join('')+'</div>'+
       '<p class="reel-foot mono">MOMENTA / ONBOARDING CONTENT / 2026</p></div>';
-    parent.querySelectorAll('[data-film]').forEach(b=>b.onclick=()=>play(films[+b.dataset.film]));
+    parent.querySelectorAll('[data-film]').forEach(b=>{
+      const film=films[+b.dataset.film];
+      cover(b.querySelector('img'),film.poster);
+      b.onclick=()=>play(film);
+    });
     return closePlayer;
   }
   function photos(parent,project) {
@@ -220,7 +302,7 @@
     const photoObserver=new IntersectionObserver(entries=>{
       for(const {target,isIntersecting} of entries)if(isIntersecting){
         photoObserver.unobserve(target);
-        thumbnail(target.querySelector('img'),target.dataset.photo);
+        upgrade(target.querySelector('img'),smallPhoto(target.dataset.photo));
       }
     },{root:parent.closest('dialog'),rootMargin:'240px'});
     list.slice(first).forEach((pic,i)=>{
@@ -228,7 +310,7 @@
       const mat=document.createElement('span');
       mat.className='photo-mat'+(pic.fit==='contain'?' full-art':'');
       btn.type='button';btn.setAttribute('aria-haspopup','dialog');
-      btn.dataset.photo=pic.src;image.alt='';
+      btn.dataset.photo=pic.src;image.alt='';preview(image,pic.src);
       mat.append(image);caption.className='photo-caption';caption.dataset.no=num(i+1);
       caption.textContent=pic.title;btn.append(mat,caption);btn.onclick=()=>show(i+first);
       group.append(btn);
@@ -236,5 +318,5 @@
     });
     return ()=>photoObserver.disconnect();
   }
-  window.exhibit={board,movies,photos,honors,thumbnail};
+  window.exhibit={board,movies,photos,honors,thumbnail,cover,preview,covers,requestImage};
 })();

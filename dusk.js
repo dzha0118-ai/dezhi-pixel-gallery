@@ -2,7 +2,8 @@
 window.lightCampus=function(canvas,sky,reduced){
   const c=canvas.getContext('2d'), {sin,cos,PI,round}=Math;
   const plate=new Image();
-  plate.src='./assets/fast/campus.webp';
+  const url=getComputedStyle(sky).backgroundImage.match(/^url\(["']?(.+?)["']?\)$/);
+  if(url)plate.src=url[1];
   c.imageSmoothingEnabled=false;
   function glow(color){
     const tile=document.createElement('canvas');
@@ -104,7 +105,7 @@ window.lightCampus=function(canvas,sky,reduced){
   plate.onload=()=>{if(visible)update()};
   function update(){
     clearTimeout(timer);
-    if(!visible||document.hidden||document.querySelector('dialog[open]'))return;
+    if(!visible||document.hidden||document.documentElement.dataset.overture||document.querySelector('dialog[open]'))return;
     const t=reduced.matches?0:performance.now()/1000;
     c.clearRect(0,0,canvas.width,canvas.height);
     lights(t);fountain(t);
@@ -112,6 +113,7 @@ window.lightCampus=function(canvas,sky,reduced){
   }
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe(sky);
   const dialogs=new MutationObserver(update);
+  dialogs.observe(document.documentElement,{attributeFilter:['data-overture']});
   document.querySelectorAll('dialog').forEach(el=>dialogs.observe(el,{attributeFilter:['open']}));
   document.addEventListener('visibilitychange',update);
   reduced.addEventListener('change',update);

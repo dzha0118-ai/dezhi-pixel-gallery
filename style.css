@@ -37,7 +37,7 @@ button{font:inherit;cursor:pointer;border:0;padding:0;background:none}
 .hero{position:relative;isolation:isolate;height:100svh;min-height:570px;background:#132a70;overflow:hidden}
 .hero-stage,.sky,.twinkles,.hero-stage::after,.panorama{position:absolute;inset:0;pointer-events:none}
 .hero-stage{z-index:-1;--dx:0px;--dy:0px}
-.sky,.panorama{background-image:url(./assets/fast/campus.webp),var(--sky-preview,none);background-repeat:no-repeat;image-rendering:pixelated}
+.sky,.panorama{background-image:var(--campus);background-repeat:no-repeat;image-rendering:pixelated}
 .sky{inset:-7px -12px;background-size:100% 100%;transform:translate(var(--dx),var(--dy));transition:transform 1.5s cubic-bezier(.2,.65,.3,1)}
 .hero-stage::after{content:"";background:linear-gradient(180deg,#050c3947,transparent 21%,transparent 73%,#050d2c1a 90%,#060d2c99),linear-gradient(90deg,#0715414f,transparent 60%)}
 .twinkles i{position:absolute;background:#fff8d2;height:3px;width:3px;opacity:.4;animation:glint 4.6s steps(4) infinite}
@@ -154,7 +154,7 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
 #tour-viewport.dragging,#tour-viewport.dragging *{cursor:grabbing}
 .wanderer{position:absolute;bottom:10%;left:11.5%;height:min(29svh,19vw);aspect-ratio:152/164;translate:-50% 0;pointer-events:none}
 .wanderer::before{inset:auto 23% -1%}
-.sprite{width:100%;height:100%;transform-origin:bottom center;background:url(./assets/dezhi.webp) center bottom / auto 95% no-repeat;animation:idle 3.5s steps(3) infinite}
+.sprite{width:100%;height:100%;transform-origin:bottom center;background:var(--portrait) center bottom / auto 95% no-repeat;animation:idle 3.5s steps(3) infinite}
 .sprite{overflow:clip;filter:drop-shadow(-1.5px 0 #ffc999d9)}
 .sprite img{width:400%;max-width:none;height:100%;visibility:hidden}
 .walking .sprite{background:none;animation:none;transform:scaleX(var(--side))}
@@ -283,7 +283,7 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
 #gallery .tour-nav button{pointer-events:auto;text-shadow:0 1px 4px #070e35}
 #tour-viewport{position:absolute;inset:0;overflow:clip;cursor:grab;touch-action:none;user-select:none;isolation:isolate;overflow-anchor:none}
 #tour-viewport:focus{outline:0}
-#tour-viewport .panorama{position:absolute;inset:-3% -7% 16%;z-index:-2;filter:saturate(.9) brightness(.91);background-size:cover;background-position:center 57%;transform:translateX(var(--sky-shift,0%));image-rendering:pixelated}
+#tour-viewport .panorama{position:absolute;inset:-3% -7% 16%;z-index:-2;filter:saturate(.9) brightness(.91);background-size:cover;background-position:center 57%;will-change:transform;image-rendering:pixelated}
 #architecture{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 #rail{position:absolute;inset:0;height:100%;width:100%;z-index:1}
 .frame{position:absolute;top:50%;left:50%;width:640px;height:400px;transform-origin:0 0;cursor:zoom-in;will-change:transform;backface-visibility:hidden}
@@ -412,7 +412,7 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   .honors-case .salon-plaque{font-size:10px;padding:3px 12px;letter-spacing:.05em}
   .honors-case .salon-piece.head .salon-plaque{font-size:11px}
 }
-body:has(#gallery[open]) main *{animation-play-state:paused!important}
+body:has(dialog[open]) main *{animation-play-state:paused!important}
 body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:has(#gallery[open]) .figure{visibility:hidden}
 #gallery::backdrop{background:#101938;backdrop-filter:none}
 #gallery .tour-controls{backdrop-filter:none}
@@ -1099,7 +1099,7 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
 .hero .figure img{filter:drop-shadow(-1px 0 #ffc58dce) drop-shadow(1px 0 #46499588)}
 .figure::before{height:6%;inset:auto -30% -1.6% -26%;background:#02051dd9;filter:blur(4px)}
 .figure::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
-  background:url(./assets/dezhi.webp) center bottom/contain no-repeat;
+  background:var(--portrait) center bottom/contain no-repeat;
   filter:brightness(0) blur(6px);opacity:.6;transform-origin:45% 98%;transform:skewX(58deg) scaleY(-.17)}
 .hero-cta{transition:translate .2s ease,filter .32s;filter:drop-shadow(0 4px #091333) drop-shadow(0 4px 20px #ff984835)}
 .hero-cta:is(:hover,:focus-visible){filter:drop-shadow(0 5px #080e2d) drop-shadow(0 0 21px #ffc04789)}

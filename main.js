@@ -5,7 +5,7 @@
   const projects = items.filter(c => c.id !== 'profile');
   // One download per cover for the index and both walls. Keep the embedded
   // image in place until the browser has decoded its higher resolution copy.
-  const previews = JSON.parse(document.getElementById('gallery-covers')?.textContent || '{}');
+  const previews = exhibit.covers;
   const downloads = new Map();
   const covers = new Map();
   function whenNear(element, callback, margin = 0) {
@@ -18,30 +18,20 @@
     }, { rootMargin: margin + 'px' });
     observer.observe(element);
   }
-  function loadCover(src) {
-    return new Promise((resolve,reject) => {
-      const image = new Image();
-      image.onload = async () => {
-        try { await image.decode?.() } catch { /* onload already confirmed usable pixels */ }
-        resolve(src);
-      };
-      image.onerror = reject;
-      image.src = src;
-    });
-  }
   function setCover(img, project) {
     const src = project.poster, entry = previews[src];
     if (!entry) { img.src = src; return }
-    img.src = entry.preview;
+    exhibit.preview(img,src);
     if (!covers.has(src)) covers.set(src, []);
     covers.get(src).push(img);
   }
   function upgradeCover(project) {
     const src=project.poster, entry=previews[src];
     if (!entry || downloads.has(src)) return;
-    const job=loadCover(entry.file).catch(()=>loadCover(src)).then(url=>{
-      for(const img of covers.get(src)||[]) img.src=url;
-    }).catch(()=>downloads.delete(src));
+    const job=exhibit.requestImage(entry.file).then(image=>{
+      if(!image){downloads.delete(src);return}
+      for(const img of covers.get(src)||[]) img.src=image.src;
+    });
     downloads.set(src,job);
   }
   function upgradeGallery() {
@@ -50,43 +40,15 @@
     upgradeCover(items[current]);
     visible.forEach(upgradeCover);
   }
-  // Also cover a failed original in a detail view, or a failed cache revalidation.
-  document.addEventListener('error', e => {
-    const img = e.target;
-    if (!(img instanceof HTMLImageElement)) return;
-    const src = img.getAttribute('src');
-    if (!src || src.startsWith('data:')) return;
-    const entry = previews[src] || Object.values(previews).find(c => c.file === src);
-    if (entry) img.src = entry.preview;
-  }, true);
+  window.addEventListener('online',()=>{
+    if(gallery.open)upgradeGallery();
+    else projects.forEach(upgradeCover);
+  });
   const number = n => String(n).padStart(2,'0');
   const details = $('#case'), gallery = $('#gallery'), viewport = $('#tour-viewport');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const stage = $('.hero-stage'), content = $('#case-content');
   const voyage=window.createVoyage(details,reduced);
-  // Hand-lettered display alphabet. The single path per word prevents hairlines.
-  const forms = {
-    D:['11111100','11111110','11000111','11000011','11000011','11000011','11000011','11000111','11111110','11111100'],
-    E:['1111111','1111111','1100000','1100000','1111110','1111110','1100000','1100000','1111111','1111111'],
-    Z:['11111111','11111111','00000111','00001110','00011100','00111000','01110000','11100000','11111111','11111111'],
-    H:['11000011','11000011','11000011','11000011','11111111','11111111','11000011','11000011','11000011','11000011'],
-    I:['111111','111111','001100','001100','001100','001100','001100','001100','111111','111111'],
-    A:['00111100','01111110','11100111','11000011','11000011','11111111','11111111','11000011','11000011','11000011'],
-    N:['11000011','11100011','11110011','11110011','11011011','11011011','11001111','11001111','11000111','11000011'],
-    G:['01111110','11111111','11000011','11000000','11001111','11001111','11000011','11000011','11111111','01111110']
-  };
-  document.querySelectorAll('#name span').forEach(el=>{
-    let x=0,path='';
-    for(const letter of el.textContent) {
-      const block=forms[letter];
-      block.forEach((row,y)=>{
-        for(const run of row.matchAll(/1+/g)) path+='M'+(x+run.index)+' '+y+'h'+run[0].length+'v1h-'+run[0].length+'z';
-      });
-      x+=block[0].length+1;
-    }
-    el.setAttribute('aria-hidden','true');
-    el.innerHTML='<svg viewBox="0 0 '+(x-1)+' 10" shape-rendering="crispEdges"><path d="'+path+'" fill="currentColor"/></svg>';
-  });
   // Short original chip notes. Nothing plays until the visitor opts in.
   let audio, sound=false;
   function chime(pitches) {
@@ -156,6 +118,7 @@
       slide.type='button';slide.className='honor-slide';slide.dataset.index=i;
       slide.setAttribute('aria-label','荣誉档案 '+(i+1)+' / '+honors.length+'：'+item.title+'，'+item.kind+(item.year?'，'+item.year:''));
       card.className='honor-card';img.alt=item.title;img.draggable=false;
+      exhibit.preview(img,item.src);
       card.append(img);slide.append(card);honorStage.append(slide);return slide;
     });
     honors.forEach(()=>dots.append(document.createElement('i')));
@@ -178,7 +141,7 @@
         const a=Math.abs(d);
         if(inView&&a<=2){
           const img=slide.querySelector('img');
-          if(!img.hasAttribute('src'))exhibit.thumbnail(img,honors[i].src);
+          if(!img.dataset.enhanced){img.dataset.enhanced='yes';exhibit.thumbnail(img,honors[i].src)}
         }
         slide.style.setProperty('--tx',(d*46)+'%');
         slide.style.setProperty('--tz',(-a*118)+'px');
@@ -425,7 +388,8 @@
       ${c.stats?'<div class="case-stats">'+c.stats.map(([n,t])=>`<div class="case-stat"><b>${n}</b><span>${t}</span></div>`).join('')+'</div>':''}
       ${c.accordion?.length?`<div class="case-notes">${c.accordion.map(([k,t],idx)=>`<section><span class="mono section-no">${number(idx+1)}</span><h3>${k}</h3><p>${t}</p></section>`).join('')}</div>`:''}
       <div class="case-foot"><button type="button" class="pill" id="see-room">${gallery.open?'返回环廊':'在展厅查看'} ↗</button>
-      <a class="next-case" ${projectLink(next)}><img loading="lazy" src="${previews[next.poster]?.file||next.poster}" alt=""><span><small class="mono">NEXT / ${next.website?'访问网站':'下一件'}</small><b>${next.title}</b></span><em>${next.website?'↗':'→'}</em></a></div>`;
+      <a class="next-case" ${projectLink(next)}><img alt=""><span><small class="mono">NEXT / ${next.website?'访问网站':'下一件'}</small><b>${next.title}</b></span><em>${next.website?'↗':'→'}</em></a></div>`;
+    exhibit.preview(content.querySelector('.next-case img'),next.poster);
     if(!details.open)details.showModal();
     details.scrollTop=0;
     voyage.mount(details.querySelector('.case-atmosphere canvas'));
@@ -446,7 +410,8 @@
       jumpToHonors=false;
     }
     else if(c.films)cleanup=exhibit.movies(media,c.films);
-    else media.innerHTML=`<figure class="case-poster ${c.id}"><img class="cover-print" data-original="${image}" src="${previews[image]?.file||image}" alt="${c.title}" width="1024" height="640"><figcaption>${c.caption}</figcaption></figure>`;
+    else media.innerHTML=`<figure class="case-poster ${c.id}"><img class="cover-print" data-original="${image}" alt="${c.title}" width="1024" height="640"><figcaption>${c.caption}</figcaption></figure>`;
+    if(!special)exhibit.cover(media.querySelector('.cover-print'),image);
     if(c.id==='international'&&window.PRACTICE_WEBSITE) {
       const site=document.createElement('a');
       site.href=window.PRACTICE_WEBSITE;site.target='_blank';site.rel='noopener';site.className='line-link site-link';
@@ -502,22 +467,11 @@
     else if(gallery.open&&!details.open&&!portal.open)tour.resume(current);
   });
   window.addEventListener('hashchange',route);route();
-  // All droplets and ripples live in the same coordinates as the campus plate.
-  const sky=$('.sky'),fx=$('.water-fx'),water=fx.querySelector('canvas');
-  function registerWater(){
-    const bw=sky.clientWidth,bh=sky.clientHeight;
-    const css=getComputedStyle(sky),fit=css.backgroundSize==='cover';
-    const stretch=css.backgroundSize==='100% 116%'?1.16:1;
-    const scale=Math.max(bw/1008,bh/576);
-    const w=fit?1008*scale:bw*(css.backgroundSize.startsWith('126%')?1.26:1);
-    const h=fit?576*scale:bh*stretch;
-    const px=parseFloat(css.backgroundPositionX)/100,py=parseFloat(css.backgroundPositionY)/100;
-    Object.assign(fx.style,{width:w+'px',height:h+'px',left:(bw-w)*px+'px',top:(bh-h)*py+'px'});
-    // Right shoe on the pavement. The rear sole is 13 artwork pixels higher.
-    const sole=sky.offsetTop+(bh-h)*py+h*.956;
-    const bottom=Math.max(12,stage.clientHeight-sole);
-    $('.figure').style.bottom=bottom+'px';
+  window.lightCampus($('.water-fx canvas'),$('.sky'),reduced);
+  if(document.documentElement.hasAttribute('data-enter-tour')){
+    delete document.documentElement.dataset.enterTour;
+    $('.hero-cta').removeAttribute('aria-busy');
+    $('.hero-cta').lastChild.textContent='进入展厅';
+    if(!/^#(case\/|work$|about$|top$)/.test(location.hash))enterTour();
   }
-  new ResizeObserver(registerWater).observe(sky);registerWater();
-  window.lightCampus(water,sky,reduced);
 })();

@@ -48,9 +48,11 @@ window.createTour = function(host,api) {
     portrait=W/H<=.93;
     offset=portrait?(closeView?.372:.314):clamp(.325+(1.6-W/H)*.062,.305,.372);
     if(touch.matches&&!portrait)offset=Math.max(offset,.344);
-    const pixelRatio=Math.min(devicePixelRatio||1,1.6,Math.sqrt(3350000/(W*H)));
-    canvas.width=Math.round(W*pixelRatio);canvas.height=Math.round(H*pixelRatio);
-    base.width=canvas.width;base.height=canvas.height;
+    const pixelRatio=Math.min(devicePixelRatio||1,1.6,Math.sqrt(2160000/(W*H)));
+    const width=Math.round(W*pixelRatio),height=Math.round(H*pixelRatio);
+    if(canvas.width!==width||canvas.height!==height){
+      canvas.width=base.width=width;canvas.height=base.height=height;
+    }
     for(const c of [dynamic,fixed])c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     lens=H/(2*Math.tan((portrait?71:61)*Math.PI/360));
     // Fit both walls by horizontal field of view, independent of phone height.
@@ -84,23 +86,46 @@ window.createTour = function(host,api) {
     const up=y-pose.y;
     return [right*F,(depth*sp-up*cp)*F,depth*cp+up*sp];
   }
+  // Two edges, each sampled at up to 105 points. Reuse the projection
+  // buffers for every moulding and clip as we trace the polygon.
+  const stripX=new Float64Array(210),stripY=new Float64Array(210),stripZ=new Float64Array(210);
+  const clips=new Map();
   function strip(r1,y1,r2,y2,start,end,steps,color){
-    const poly=[];
-    for (let i=0;i<=steps;i++) poly.push(project(r1,start+(end-start)*i/steps,y1));
-    for (let i=steps;i>=0;i--) poly.push(project(r2,start+(end-start)*i/steps,y2));
-    const visible=[];let prev=poly[poly.length-1];
-    for(const v of poly){
-      if((v[2]>.075)!==(prev[2]>.075)) {
-        const t=(.075-prev[2])/(v[2]-prev[2]);
-        visible.push([prev[0]+(v[0]-prev[0])*t,prev[1]+(v[1]-prev[1])*t,.075]);
-      }
-      if(v[2]>.075) visible.push(v);
-      prev=v;
+    // During a walk only the lights and prints move. The floor and the
+    // two wall masks stay fixed until the lens or camera pose changes.
+    const reuse=color===null&&!glide&&!focus;
+    const key=r1===r2?r1:0;
+    if(reuse&&clips.has(key)){ctx.clip(clips.get(key));return}
+    const count=2*(steps+1), da=(end-start)/steps;
+    const dc=Math.cos(da),ds=Math.sin(da);
+    let c=Math.cos(start),s=Math.sin(start);
+    const shiftX=pose.r*cy,shiftZ=pose.r*sy;
+    const a=y1-pose.y,b=y2-pose.y;
+    for(let i=0;i<=steps;i++){
+      const right=c*cy+s*sy,depth=c*sy-s*cy;
+      const z1=r1*depth-shiftZ,z2=r2*depth-shiftZ,j=count-i-1;
+      stripX[i]=(r1*right-shiftX)*F;stripY[i]=(z1*sp-a*cp)*F;stripZ[i]=z1*cp+a*sp;
+      stripX[j]=(r2*right-shiftX)*F;stripY[j]=(z2*sp-b*cp)*F;stripZ[j]=z2*cp+b*sp;
+      const next=c*dc-s*ds;
+      s=s*dc+c*ds;c=next;
     }
-    if(visible.length<3) return;
-    ctx.beginPath();for(const v of visible)ctx.lineTo(W*.5+v[0]/v[2],H*.5+v[1]/v[2]);
-    ctx.closePath();
-    if(color===null)ctx.clip();else{ctx.fillStyle=color;ctx.fill()}
+    const near=.075,mx=W*.5,my=H*.5;
+    const path=reuse?new Path2D():ctx;
+    if(!reuse)ctx.beginPath();
+    let points=0;
+    for(let i=0,j=count-1;i<count;j=i++){
+      const z=stripZ[i],prev=stripZ[j];
+      if((z>near)!==(prev>near)){
+        const t=(near-prev)/(z-prev);
+        path.lineTo(mx+(stripX[j]+(stripX[i]-stripX[j])*t)/near,my+(stripY[j]+(stripY[i]-stripY[j])*t)/near);
+        points++;
+      }
+      if(z>near){path.lineTo(mx+stripX[i]/z,my+stripY[i]/z);points++}
+    }
+    if(points<3)return;
+    path.closePath();
+    if(reuse){clips.set(key,path);ctx.clip(path)}
+    else if(color===null)ctx.clip();else{ctx.fillStyle=color;ctx.fill()}
   }
   const ramp=(a,b,...colors)=>{
     const g=ctx.createLinearGradient(0,a,0,b);
@@ -147,7 +172,8 @@ window.createTour = function(host,api) {
   }
   function interior(onlyLights=false){
     const h=H/2+F*pose.pitch;
-    const band=(a,b,y,c)=>strip(a,y,b,y,.55,-1.95,94,c);
+    const detail=clamp(Math.ceil(W/11),54,104);
+    const band=(a,b,y,c)=>strip(a,y,b,y,.55,-1.95,Math.min(94,detail),c);
     ctx.clearRect(0,0,W,H);
     if(!onlyLights) {
     ctx.fillStyle=ramp(h,H,'#49516c','#28344e','#19253e','#0c142c');ctx.fillRect(0,h,W,H-h);
@@ -186,7 +212,7 @@ window.createTour = function(host,api) {
       const r=side>0?18:12.2;
       const tangent=Math.acos(12.2/pose.r);
       const start=side>0?1.2:tangent,end=side>0?-1.84:-tangent;
-      const trim=(y1,y2,color)=>strip(r,y1,r,y2,start,end,side>0?104:70,color);
+      const trim=(y1,y2,color)=>strip(r,y1,r,y2,start,end,side>0?detail:Math.min(70,detail),color);
       if(!onlyLights){
       trim(0,roof,side>0?ramp(0,H,'#12172e','#2c3649','#414859','#2a3043','#111931'):
         ramp(0,H,'#11172c','#292f41','#383d52','#22283e','#10142b'));
@@ -254,7 +280,7 @@ window.createTour = function(host,api) {
       node.style.transform='matrix3d('+[ax[0]*inv,ax[1]*inv,0,ax[2]*inv,ay[0]*inv,ay[1]*inv,0,ay[2]*inv,0,0,1,0,p[0]*inv,p[1]*inv,0,1].join(',')+')';
       node.style.zIndex=String(Math.round(3500/center[2]));
       node.style.opacity=String(edge*clamp(1.18-center[2]*.031,.61,1));
-      if(!touch.matches)node.style.setProperty('--glaze',(clamp(center[0]/center[2]/W,-.55,.55)*135).toFixed(1)+'%');
+      if(!touch.matches)node.firstElementChild.style.setProperty('--glaze',(clamp(center[0]/center[2]/W,-.55,.55)*135).toFixed(1)+'%');
       node.classList.toggle('is-focused',e===focus);
       node.classList.toggle('is-current',!focus&&e.side===1&&e.idx===selected);
     }
@@ -269,7 +295,7 @@ window.createTour = function(host,api) {
     cy=Math.cos(pose.yaw);sy=Math.sin(pose.yaw);cp=Math.cos(pose.pitch);sp=Math.sin(pose.pitch);
     if(!glide&&!focus){
       if(dirty){
-        ctx=fixed;interior();dirty=false;
+        clips.clear();ctx=fixed;interior();dirty=false;
         base.style.display='block';
       }
       ctx=dynamic;interior(true);
@@ -278,7 +304,7 @@ window.createTour = function(host,api) {
       dirty=true;ctx=dynamic;interior();
     }
     place();
-    sky.style.setProperty('--sky-shift',Math.sin(pose.th)*4+'%');
+    sky.style.transform='translateX('+(Math.sin(pose.th)*4).toFixed(3)+'%)';
   }
   function update(i){if(i!==selected){selected=i;api.select(i);sign(i);}}
   function frame(now){
@@ -304,7 +330,8 @@ window.createTour = function(host,api) {
     }
     const walking=!reduced.matches&&!glide&&!focus&&Math.abs(before-pose.th)>.00014;
     if(walking)handed=pose.th<before?1:-1;
-    walker.style.setProperty('--side',handed);walker.classList.toggle('walking',walking);
+    if(walking)walker.style.setProperty('--side',handed);
+    walker.classList.toggle('walking',walking);
     host.classList.toggle('near',!!focus);
     draw();
     if(settled)settled();

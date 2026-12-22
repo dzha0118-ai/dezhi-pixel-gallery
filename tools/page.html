@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="张德智的像素环廊。品牌内容、翻译和独立产品，五件代表作。">
+<link rel="canonical" href="https://dzha0118-ai.github.io/dezhi-pixel-gallery/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="张德智 · 像素环廊">
+<meta property="og:description" content="从东南大学四牌楼的傍晚出发，逛逛我的五件作品和个人档案。">
+<meta property="og:url" content="https://dzha0118-ai.github.io/dezhi-pixel-gallery/">
+<meta property="og:image" content="https://dzha0118-ai.github.io/dezhi-pixel-gallery/assets/southeast.webp">
+<meta property="og:image:alt" content="夕阳下的东南大学大礼堂和喷泉像素画">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#101b45">
+<title>张德智 · 像素环廊</title>
+<script>
+(() => {
+  // Older embedded browser engines only expose addListener on media queries.
+  if (window.MediaQueryList && !MediaQueryList.prototype.addEventListener) {
+    Object.defineProperty(MediaQueryList.prototype, 'addEventListener', {configurable:true, value:function(type, listener) {
+      if (type === 'change') this.addListener(listener);
+    }});
+    Object.defineProperty(MediaQueryList.prototype, 'removeEventListener', {configurable:true, value:function(type, listener) {
+      if (type === 'change') this.removeListener(listener);
+    }});
+  }
+  const replay=new URLSearchParams(location.search).get('intro')==='1';
+  const linked=/^#(case\/|work$|about$|top$)/.test(location.hash);
+  const back=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+  let seen=false;
+  try { seen=!!sessionStorage.getItem('dz:threshold') } catch {}
+  if (!linked && !back && !matchMedia('(prefers-reduced-motion: reduce)').matches && (replay || !seen)) {
+    document.documentElement.dataset.overture='loading';
+  }
+})();
+</script>
+<link rel="icon" href="{{icon}}" type="image/webp">
+<style>
+  html{background:#080f2c}
+  html[data-overture=loading]::after{
+    content:"";position:fixed;z-index:101;top:50%;left:50%;width:4px;height:4px;
+    background:#ffcf68;color:#ffcf68;pointer-events:none;opacity:0;
+    box-shadow:0 -8px,0 -4px,0 4px,0 8px,4px 0,8px 0,-4px 0,-8px 0;
+    animation:arrival .62s ease-in-out .18s infinite alternate
+  }
+  @keyframes arrival{to{opacity:1;transform:scale(1.2)}}
+</style>
+</head>
+<body>
+<style>{{styles}}</style>
+<button id="overture" data-scene="{{opening}}" type="button" aria-label="跳过开场，前往首页" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <span>跳过</span>
+</button>
+<header class="mast" id="top">
+  <a class="mark" href="#top" aria-label="张德智，回到首页"><i class="spark"></i> 张德智 <span class="mono">PORTFOLIO</span></a>
+  <nav aria-label="主导航">
+    <a href="#work">作品索引</a><a href="#about">关于我</a>
+    <button id="sound" type="button" aria-label="音效" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span class="mono">SOUND OFF</span></button>
+  </nav>
+</header>
+<main>
+  <section class="hero" aria-labelledby="name">
+    <div class="hero-stage" aria-hidden="true">
+      <div class="sky"><div class="water-fx"><canvas width="1008" height="576"></canvas></div></div><div class="twinkles"></div>
+      <div class="flock"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="hero-copy">
+      <h1 id="name" aria-label="Dezhi Zhang"><span>DEZHI</span><span>ZHANG</span></h1>
+      <p class="roles">产品运营 <em>✦</em> 双语内容 <em>✦</em> AI 工作流</p>
+      <button type="button" class="arcade hero-cta tour-button"><i class="play"></i>进入展厅</button>
+    </div>
+    <a class="figure" href="#case/profile" aria-label="打开张德智的个人档案">
+      <span class="contact-shadow" aria-hidden="true"></span>
+      <span class="hello mono">Hi!</span>
+      <img src="{{figure}}" alt="根据张德智的头像设计的像素角色" fetchpriority="high">
+    </a>
+    <div class="shoreline mono"><button class="tour-button" type="button"><i></i> SCROLL TO ENTER</button></div>
+  </section>
+  <script>{{hero}}</script>
+  <style>.sky,.panorama{--campus:url({{campus}})}</style>
+  <section class="work zone" id="work" aria-labelledby="work-heading">
+    <div class="section-head"><div><div class="mono section-label">01 / SELECTED WORKS</div><h2 id="work-heading">作品索引</h2></div><button class="line-link tour-button" type="button">进入环廊 <span>→</span></button></div>
+    <div class="work-grid" id="work-grid"></div>
+  </section>
+  <section class="about zone" id="about" aria-labelledby="about-heading">
+    <div class="about-visual honor-showcase" id="honor-showcase" role="region" aria-roledescription="轮播" aria-label="荣誉档案精选">
+      <div class="honor-showcase__head mono"><span><i aria-hidden="true"></i> HONORS ARCHIVE / 荣誉档案</span><a class="honor-cta" href="#case/profile">展开完整荣誉墙 <span>↗</span></a></div>
+      <div class="honor-stage" id="honor-stage"></div>
+      <div class="honor-showcase__foot">
+        <div class="honor-caption" aria-live="polite"><span class="honor-step mono"><b id="honor-index">01</b><i>/</i>08</span><div class="honor-titles"><b id="honor-name"></b><small id="honor-kind"></small><span class="honor-dots" id="honor-dots" aria-hidden="true"></span></div></div>
+        <div class="honor-controls"><button type="button" class="honor-arrow" id="honor-prev" aria-label="上一张荣誉">←</button><button type="button" class="honor-toggle mono" id="honor-toggle" aria-label="暂停自动轮播" aria-pressed="true">AUTO</button><button type="button" class="honor-arrow" id="honor-next" aria-label="下一张荣誉">→</button></div>
+      </div>
+    </div>
+    <div class="about-copy"><div class="mono section-label">02 / ABOUT ME</div>
+    <h2 id="about-heading">关于我</h2>
+    <p id="bio">我是张德智，东南大学英语笔译硕士在读。在 Momenta，我做品牌内容、视觉资产和双语交付。遇到反复出现的翻译问题，我也会自己设计工具，比如译前术语工作台 TermPrep。</p>
+    <div class="education">
+      <a class="education-row" href="https://sfl.seu.edu.cn/" title="东南大学外国语学院官网" aria-label="东南大学 · 英语笔译硕士在读 · 2025–2028，访问外国语学院官网（新窗口）" target="_blank" rel="noopener"><span class="uni-icon"><img loading="lazy" src="{{seu}}" alt="东南大学黄绿色校徽"></span><div><b>东南大学</b><span>英语笔译 · 硕士在读</span></div><small>2025–2028 ↗</small></a>
+      <a class="education-row" href="https://www.zust.edu.cn/" target="_blank" rel="noopener"><span class="uni-icon zust"><img src="{{zust}}" alt="浙江科技大学黄黑校标"></span><div><b>浙江科技大学</b><span>英语 · 本科</span></div><small>2021–2025 ↗</small></a>
+    </div><a class="profile-link line-link" href="#case/profile">个人档案 ↗</a></div>
+  </section>
+</main>
+<footer><a class="mark" href="#top"><i class="spark"></i> 张德智</a><span class="mono">DEZHI ZHANG / 2026</span><a href="#top">返回顶部 ↑</a></footer>
+<dialog id="case" class="case-dialog" aria-labelledby="case-heading">
+  <div class="case-atmosphere" aria-hidden="true"><canvas></canvas></div>
+  <div class="dialog-bar"><span class="mono">PROJECT NOTES / 项目档案</span><button id="sky-toggle" type="button" aria-label="暂停背景动画"><i aria-hidden="true"></i></button><button class="line-link" id="close-case" type="button" aria-label="关闭项目">关闭 ×</button></div><article id="case-content"></article></dialog>
+<dialog id="zoomed" aria-label="查看素材大图">
+  <div class="lightbox-top"><span id="zoom-title"></span><button id="zoom-close" aria-label="关闭大图">关闭 ×</button></div>
+  <div class="lightbox-stage"><img id="zoom-image" alt=""></div>
+  <div class="lightbox-controls"><button class="arrow" id="zoom-prev" aria-label="上一张">←</button><span id="zoom-count" class="mono"></span><button class="arrow" id="zoom-next" aria-label="下一张">→</button></div>
+</dialog>
+<dialog id="player" class="film-player" aria-labelledby="player-title">
+  <div class="player-head"><div><span class="mono player-eyebrow">NOW SCREENING / 正在播放</span><h2 id="player-title"></h2><span id="player-meta" class="mono player-meta"></span></div><button id="player-close" type="button" aria-label="关闭播放器">关闭 ×</button></div>
+  <div class="player-stage"></div>
+  <div class="player-foot">
+    <select id="player-quality" aria-label="视频清晰度"><option value="mobile">省流 360p</option><option value="standard">流畅 480p</option><option value="hd">高清 720p</option></select>
+    <span id="player-status" role="status"></span><button id="player-retry" type="button" hidden>重新加载</button>
+    <a id="player-original" class="line-link player-original" href="#" target="_blank" rel="noopener">单独打开原片 ↗</a>
+  </div>
+</dialog>
+<dialog id="gallery" class="tour-dialog" aria-label="像素环廊">
+  <div class="tour-hud">
+    <div class="mark"><i class="spark"></i> 像素环廊</div>
+    <div class="tour-nav"><button type="button" class="line-link" id="go-index">作品索引</button><button type="button" class="line-link" id="close-tour">退出展厅 ×</button></div>
+  </div>
+  <div id="wayfinding" aria-hidden="true"></div>
+  <div id="tour-viewport" tabindex="0" role="region" aria-label="左右滑动、滚轮或方向键切换展位，回车查看作品">
+    <div class="panorama"></div><canvas id="architecture" aria-hidden="true"></canvas>
+    <div id="rail"></div><div class="explore-caption mono"><span>滚动 / 拖动漫游 · 点击画框展开</span><span>左右滑动 · 轻触画框查看</span></div>
+    <div class="wanderer" aria-hidden="true"><div class="sprite"><img loading="lazy" src="{{steps}}" alt="" draggable="false"></div></div>
+  </div>
+  <div id="tour-lens" role="group" aria-label="展厅视角">
+    <button type="button" aria-pressed="true">全景</button><button type="button" aria-pressed="false">近景</button>
+  </div>
+  <div class="tour-controls">
+    <button type="button" class="arrow" id="prev" aria-label="上一个项目">←</button>
+    <div class="now" aria-live="polite"><p class="mono" id="tour-number"></p><b id="tour-title"></b></div>
+    <button type="button" class="arrow" id="next" aria-label="下一个项目">→</button>
+    <button type="button" class="arcade" id="open-work"><i class="play"></i><span>查看项目</span></button>
+  </div>
+</dialog>
+<dialog id="portal" aria-label="进入在线作品">
+  <div class="portal-print"><img alt=""></div>
+  <a class="portal-link" rel="noreferrer"></a>
+</dialog>
+<script id="gallery-covers" type="application/json">{{covers}}</script>
+<script id="photo-previews" type="application/json">{{thumbs}}</script>
+<script>{{app}}</script>
+</body>
+</html>

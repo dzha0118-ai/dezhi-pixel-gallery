@@ -8,7 +8,8 @@ window.createVoyage = function createVoyage(dialog, reduced) {
   const palette=['#7898fe','#b9abff','#ffcb86'];
   const cursor={x:0,y:0,tx:0,ty:0,energy:0,target:0};
   let canvas,ctx,ink,w,h,step,pitch,frame=0,clock=0,time=0,paused=false;
-  let quiet=[],lastScroll=0,active=false;
+  const bins=Array.from({length:24},()=>[]);
+  let columns=[],lastScroll=0,active=false;
   const source=new Image();
   source.onload=()=>{
     const surface=document.createElement('canvas');
@@ -24,16 +25,17 @@ window.createVoyage = function createVoyage(dialog, reduced) {
     if(!canvas||!dialog.open)return;
     w=dialog.clientWidth;h=dialog.clientHeight;
     if(!w||!h)return;
-    const density=Math.min(2,window.devicePixelRatio||1);
+    const density=Math.min(1.6,window.devicePixelRatio||1,Math.sqrt(1800000/(w*h)));
     canvas.style.height=h+'px';
-    canvas.width=Math.round(w*density);canvas.height=Math.round(h*density);
+    const width=Math.round(w*density),height=Math.round(h*density);
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
     ctx=canvas.getContext('2d');
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
     pitch=Math.max(7,Math.min(14,w/94));
     step=pitch*.55;
     const box=canvas.getBoundingClientRect();
     // Quiet the screen print where there is type. Keep the gutters luminous.
-    quiet=[];
+    const quiet=[];
     const range=document.createRange();
     const text=dialog.querySelectorAll('.case-intro > *,.case-stat,.case-notes h3,.case-notes p,.internships li,.career-head,.education-row,.photo-caption,figcaption,.case-foot,.reel-head');
     for(const node of text){
@@ -43,25 +45,30 @@ window.createVoyage = function createVoyage(dialog, reduced) {
       quiet.push({x1:r.left-box.left,x2:r.right-box.left,
         y1:r.top-box.top+dialog.scrollTop,y2:r.bottom-box.top+dialog.scrollTop});
     }
+    // Text spans follow layout, not the animation clock.
+    columns=[];
+    for(let x=0;x<w+step;x+=step){
+      const spans=quiet.filter(q=>x>q.x1-36&&x<q.x2+36)
+        .map(q=>({dx2:Math.max(0,q.x1-x,x-q.x2)**2,y1:q.y1,y2:q.y2}));
+      columns.push({x,u:x/w,phi:x/w*7.4,spans});
+    }
     paint();
   }
 
   function paint(){
     if(!ctx)return;
     const t=time*.64,reach=Math.min(158,w*.31);
-    const bins=Array.from({length:24},()=>[]);
+    for(const bin of bins)bin.length=0;
     lastScroll=dialog.scrollTop;
     ctx.clearRect(0,0,w,h);
     // Two slow crests of one current, refracted through the cover's luminance.
-    for(let x=0;x<w+step;x+=step){
-      const u=x/w,phi=u*7.4;
+    for(const {x,u,phi,spans} of columns){
       const rise=sin(phi-t),fall=cos(phi*1.27+t*.76);
       const y1=h*(.23+.114*rise+.04*fall);
       const y2=h*(.79+.124*fall-.046*rise);
       const band=Math.min(h*.23,154)*(1+.19*sin(phi*2+t));
       const px=(x-cursor.x)/reach;
       const toneX=Math.floor(255*clamp(.5+.45*cos(u*4.8+t*.27)));
-      const spans=quiet.filter(box=>x>box.x1-36&&x<box.x2+36);
       for(let y=pitch*.45;y<h+pitch;y+=pitch){
         const py=(y-cursor.y)/reach;
         const proximity=clamp(1-px*px-py*py);
@@ -78,9 +85,8 @@ window.createVoyage = function createVoyage(dialog, reduced) {
         const tone=ink?ink[(toneY*256+toneX)*4]/255:.48;
         let space=1;
         for(const q of spans){
-          const dx=Math.max(0,q.x1-x,x-q.x2);
           const dy=Math.max(0,q.y1-y-lastScroll,y+lastScroll-q.y2);
-          space=Math.min(space,(dx*dx+dy*dy)/1296);
+          space=Math.min(space,(q.dx2+dy*dy)/1296);
         }
         const room=ease(space);
         const glow=clamp(light*(.64+.52*tone)+field*.41);
@@ -109,7 +115,7 @@ window.createVoyage = function createVoyage(dialog, reduced) {
   function tick(now){
     frame=requestAnimationFrame(tick);
     const dt=(now-clock)/1000;
-    if(dt<1/44)return;
+    if(dt<(cursor.energy>.01||cursor.target?1/44:1/25))return;
     time+=Math.min(.06,dt);
     const inertia=1-Math.exp(-dt*11);
     cursor.energy+=(cursor.target-cursor.energy)*inertia;
@@ -153,7 +159,7 @@ window.createVoyage = function createVoyage(dialog, reduced) {
   toggle.onclick=()=>{paused=!paused;update()};
   function unmount(){
     cancelAnimationFrame(frame);size.disconnect();
-    canvas=ctx=null;quiet=[];active=false;
+    canvas=ctx=null;columns=[];active=false;
     cursor.energy=cursor.target=0;
   }
   return {unmount,mount(el){
