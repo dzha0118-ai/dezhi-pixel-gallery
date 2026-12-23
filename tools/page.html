@@ -123,10 +123,12 @@
 </dialog>
 <dialog id="gallery" class="tour-dialog" aria-label="像素环廊">
   <div class="tour-hud">
-    <div class="mark"><i class="spark"></i> 像素环廊</div>
-    <div class="tour-nav"><button type="button" class="line-link" id="go-index">作品索引</button><button type="button" class="line-link" id="close-tour">退出展厅 ×</button></div>
+    <div class="tour-sign"><i class="spark" aria-hidden="true"></i><span>像素环廊</span></div>
+    <nav class="tour-nav" aria-label="展厅导航">
+      <button type="button" id="go-index">作品索引</button>
+      <button type="button" id="close-tour" aria-label="退出展厅">退出 <span aria-hidden="true">×</span></button>
+    </nav>
   </div>
-  <div id="wayfinding" aria-hidden="true"></div>
   <div id="tour-viewport" tabindex="0" role="region" aria-label="左右滑动、滚轮或方向键切换展位，回车查看作品">
     <div class="panorama"></div><canvas id="architecture" aria-hidden="true"></canvas>
     <div id="rail"></div><div class="explore-caption mono"><span>滚动 / 拖动漫游 · 点击画框展开</span><span>左右滑动 · 轻触画框查看</span></div>

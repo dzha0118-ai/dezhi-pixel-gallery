@@ -15,11 +15,8 @@ window.createTour = function(host,api) {
   const cards=[], sites=[];
   let active=false, raf=0, pose, target, focus=null, drag, selected=0;
   let W,H,F,lens,portrait,offset,cy,sy,cp,sp, last=0, glide, wheelUntil=0, handed=1, dirty=true,walkOrigin=null;
-  const signs=host.parentNode.querySelector('#wayfinding');
   const lensButtons=host.parentNode.querySelectorAll('#tour-lens button');
   let closeView=false;
-  signs.innerHTML=chapters.map(()=>'<i></i>').join('');
-  function sign(n){Array.from(signs.children).forEach((s,i)=>s.classList.toggle('lit',i===n))}
   // Each passage shows both image and label, and wraps indefinitely.
   for(let side of [1,-1]){
     // Keep the inner print one project behind the outer wall at every stop.
@@ -91,7 +88,7 @@ window.createTour = function(host,api) {
   const stripX=new Float64Array(210),stripY=new Float64Array(210),stripZ=new Float64Array(210);
   const clips=new Map();
   function strip(r1,y1,r2,y2,start,end,steps,color){
-    // During a walk only the lights and prints move. The floor and the
+    // During a walk only the wall fittings and prints move. The floor and the
     // two wall masks stay fixed until the lens or camera pose changes.
     const reuse=color===null&&!glide&&!focus;
     const key=r1===r2?r1:0;
@@ -131,52 +128,59 @@ window.createTour = function(host,api) {
     const g=ctx.createLinearGradient(0,a,0,b);
     colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g;
   };
-  // Paint the light falloff once. World-space tangents below keep each
-  // light attached to the curved plaster even when the camera is turning.
-  function lightMap(floor=false){
+  const smooth=t=>{const u=clamp(t,0,1);return u*u*(3-2*u)};
+  let wallLight,floorLight;
+  function bakeLight(floor){
     const tile=document.createElement('canvas');
-    tile.width=224;tile.height=256;
-    const g=tile.getContext('2d');
-    for(let j=0;j<256;j++){
-      const t=j/255;
-      const w=floor?110:Math.min(111,27+182*t);
-      const a=floor?.39*(1-t)**2:Math.min(1,t*32)*(.81*(1-t)**1.48+.12*(1-t));
-      const glow=g.createLinearGradient(112-w,0,112+w,0);
-      glow.addColorStop(0,'#ffa95c00');glow.addColorStop(.18,'#ffb67052');
-      glow.addColorStop(.5,floor?'#ffd099':'#ffebbd');
-      glow.addColorStop(.82,'#ffb67052');glow.addColorStop(1,'#ffa95c00');
-      g.fillStyle=glow;g.globalAlpha=a;g.fillRect(0,j,224,1);
+    tile.width=128;tile.height=128;
+    const g=tile.getContext('2d'), half=tile.width*.5;
+    for(let y=0;y<tile.height;y++){
+      const t=y/(tile.height-1);
+      const w=half*(floor?.94:.27+.70*Math.sqrt(t));
+      const fade=smooth(t/(floor?.11:.085))*(1-t)**(floor?2.3:1.35);
+      const color=g.createLinearGradient(half-w,0,half+w,0);
+      color.addColorStop(0,'#ffb56200');color.addColorStop(.23,'#ffc17a5e');
+      color.addColorStop(.5,floor?'#efb168':'#ffe1a7');
+      color.addColorStop(.77,'#ffc17a5e');color.addColorStop(1,'#ffb56200');
+      g.fillStyle=color;g.globalAlpha=fade*(floor?.23:.84);g.fillRect(0,y,tile.width,1);
     }
     return tile;
   }
-  let lampMap,poolMap;
-  function cast(tile,r,a,side){
-    const floor=tile===poolMap;
-    const start=floor?0:3.96;
-    const width=floor?1.85:2.31;
-    const sample=(u,v)=>{
-      const p=project(floor?r-v*side*2.35:r,a+u*width/r,floor?0:start*(1-v));
-      return p[2]>.25?[W*.5+p[0]/p[2],H*.5+p[1]/p[2]]:null;
-    };
-    const mid=sample(0,0);
-    if(!mid||mid[0]<-W*.65||mid[0]>1.65*W)return;
-    const edge=sample(.08,0),bottom=sample(0,1);
-    if(!edge||!bottom)return;
-    const dx=(edge[0]-mid[0])*12.5,dy=(edge[1]-mid[1])*12.5;
-    if(Math.abs(dx)>W*2||Math.abs(bottom[1]-mid[1])>H*3)return;
-    ctx.save();
-    ctx.transform(2*dx/tile.width,2*dy/tile.width,(bottom[0]-mid[0])/tile.height,
-      (bottom[1]-mid[1])/tile.height,mid[0],mid[1]);
-    ctx.drawImage(tile,-tile.width/2,0);
+  // Copy a single cached soft light. Its axis and angular tangent are taken
+  // from the room, never from the selected print or from the cursor.
+  function paintLight(tile,a,head,tail,halfWidth,edge){
+    const z=head[2],k=tail[2];
+    const alpha=edge*smooth((Math.min(z,k)-.75)/1.45);
+    if(!alpha)return;
+    const x=head[0]/z,y=head[1]/z;
+    const tangent=-Math.cos(a)*cy-Math.sin(a)*sy;
+    const dZ=tangent*cp, dX=(Math.cos(a)*sy-Math.sin(a)*cy)*F,dY=tangent*sp*F;
+    const hw=(dX-x*dZ)/z*halfWidth,hh=(dY-y*dZ)/z*halfWidth;
+    const vx=tail[0]/k-x,vy=tail[1]/k-y;
+    const tx=W*.5+x,ty=H*.5+y;
+    // Cull using the entire projected patch, not its center. An on-screen
+    // light can only disappear after it fades or its last pixel leaves the view.
+    if(tx+Math.min(0,vx)-Math.abs(hw)>=W||tx+Math.max(0,vx)+Math.abs(hw)<=0||
+       ty+Math.min(0,vy)-Math.abs(hh)>=H||ty+Math.max(0,vy)+Math.abs(hh)<=0)return;
+    ctx.save();ctx.globalAlpha=alpha;
+    ctx.transform(2*hw/tile.width,2*hh/tile.width,vx/tile.height,vy/tile.height,tx,ty);
+    ctx.drawImage(tile,-tile.width*.5,0);
     ctx.restore();
   }
-  function interior(onlyLights=false){
+  function eachBay(side,start,end,drawBay){
+    const phase=mod(-pose.th-shift(side),step);
+    const last=Math.floor((phase-end+.18)/step);
+    for(let i=Math.ceil((phase-start-.18)/step);i<=last;i++)drawBay(phase-i*step);
+  }
+  function interior(onlyFittings=false){
     const h=H/2+F*pose.pitch;
     const detail=clamp(Math.ceil(W/11),54,104);
     const band=(a,b,y,c)=>strip(a,y,b,y,.55,-1.95,Math.min(94,detail),c);
     ctx.clearRect(0,0,W,H);
-    if(!onlyLights) {
-    ctx.fillStyle=ramp(h,H,'#49516c','#28344e','#19253e','#0c142c');ctx.fillRect(0,h,W,H-h);
+    if(!onlyFittings) {
+    // Use a continuous wash on the curved shell, so the floor and wall
+    // exposure doesn't depend on which discrete fixtures are visible.
+    ctx.fillStyle=ramp(h,H,'#52536b','#33384f','#1b2841','#0c142c');ctx.fillRect(0,h,W,H-h);
     // Floor inlays, the carpet border, and the curved ceiling share the same axis.
     band(12.2,13.26,0,'#8187a136');band(16.94,18,0,'#8187a136');
     for(let r of [13.30,13.395,16.75,16.85]) band(r,r+.014,0,'#d4b180ad');
@@ -186,7 +190,7 @@ window.createTour = function(host,api) {
 
     // Skylight reveals the campus evening through the ring.
     const roof=5.78;
-    if(!onlyLights) {
+    if(!onlyFittings) {
     band(12.18,13.38,roof,'#151d36');band(16.93,18.04,roof,'#151d36');
     for(let r of [13.36,16.93]){
       band(r-.055,r+.082,roof,'#ffbd6322');
@@ -195,27 +199,25 @@ window.createTour = function(host,api) {
     for(let r of [14.23,16.08])band(r,r+.03,roof,'#11172cb8');
     for(let r of [12.61,13.25,17.08,17.62])band(r,r+.038,roof,'#050916c9');
     }
+    const tangentAngle=Math.acos(12.2/pose.r);
     if(ctx!==fixed){
+      // A much weaker spill beside the outside wall. Clip it to the floor,
+      // so it cannot wash across a frame or create a white foreground patch.
       ctx.save();
       band(12.21,17.99,0,null);
-      for(let side of [1,-1]){
-        const r=side>0?18:12.2;
-        for(let i=-3;i<=7;i++){
-          const a=mod(-pose.th-shift(side),step)-i*step;
-          if(side<0&&Math.abs(a)>Math.acos(12.2/pose.r))continue;
-          cast(poolMap,r,a,side);
-        }
-      }
+      eachBay(1,.55,-1.95,a=>{
+        const edge=smooth(Math.min((.55-a)/.16,(a+1.95)/.16));
+        if(edge)paintLight(floorLight,a,project(17.98,a,0),project(16.22,a,0),1.25,edge);
+      });
       ctx.restore();
     }
     for(let side of [1,-1]) {
       const r=side>0?18:12.2;
-      const tangent=Math.acos(12.2/pose.r);
-      const start=side>0?1.2:tangent,end=side>0?-1.84:-tangent;
+      const start=side>0?1.2:tangentAngle,end=side>0?-1.84:-tangentAngle;
       const trim=(y1,y2,color)=>strip(r,y1,r,y2,start,end,side>0?detail:Math.min(70,detail),color);
-      if(!onlyLights){
-      trim(0,roof,side>0?ramp(0,H,'#12172e','#2c3649','#414859','#2a3043','#111931'):
-        ramp(0,H,'#11172c','#292f41','#383d52','#22283e','#10142b'));
+      if(!onlyFittings){
+      trim(0,roof,side>0?ramp(0,H,'#171a2e','#3e3945','#464b5a','#2b3448','#121a32'):
+        ramp(0,H,'#14182b','#323141','#3c4156','#232e42','#10152d'));
       // The lower edge and cornice make the bend legible even when stationary.
       trim(0,.19,'#101628');trim(.035,.065,'#db9e68');trim(.17,.20,'#fcd294');
       trim(.20,.28,'#ffb16e21');trim(.28,.43,'#fba3590f');
@@ -226,24 +228,19 @@ window.createTour = function(host,api) {
       if(ctx===fixed)continue;
       ctx.save();
       trim(.20,roof-.36,null);
-      for(let i=-4;i<10;i++){
-        const a=mod(-pose.th-shift(side),step)-i*step;
-        if(a<end-.2||a>start+.2)continue;
+      eachBay(side,start,end,a=>{
         const line=a-step/2;
-        if(line>end&&line<start)strip(r,.22,r,roof-.35,line,line+.001,1,'#060d2152');
-        if(a<end||a>start)continue;
-        const v=project(r,a,3.75);if(v[2]<.45)continue;
-        cast(lampMap,r,a,side);
-        for (const [low,high,half,color] of [[3.96,4.035,.48,'#121628'],[3.938,3.965,.44,'#ad764f'],[3.916,3.947,.395,'#fff5ce']]){
-          strip(r,low,r,high,a-half/r,a+half/r,2,color);
-        }
-      }
+        if(line>end&&line<start)strip(r,.22,r,roof-.35,line,line+.001,1,'#080e252e');
+        const edge=smooth(Math.min((start-a)/.17,(a-end)/.17));
+        if(!edge)return;
+        const head=project(r,a,3.94);
+        paintLight(wallLight,a,head,project(r,a,.30),side>0?1.41:1.18,edge);
+        ctx.globalAlpha=edge*smooth((head[2]-.75)/1.45);
+        strip(r,3.94,r,4.035,a-.47/r,a+.47/r,2,'#1c2033');
+        strip(r,3.929,r,3.956,a-.40/r,a+.40/r,2,'#ffd8a5ce');
+        ctx.globalAlpha=1;
+      });
       ctx.restore();
-    }
-    if(ctx===fixed){
-      const g=ctx.createRadialGradient(W*.45,h,0,W*.45,h,H*.25);
-      g.addColorStop(0,'#ffdbbb40');g.addColorStop(1,'#ffdfc700');
-      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     }
   }
   function place(){
@@ -254,8 +251,8 @@ window.createTour = function(host,api) {
     for(const e of sites){
       const d=nearby(e.a,pose.th)-pose.th;
       if(Math.abs(d)>(e.side<0?limit-.045:limit+.74))continue;
-      // A print beside the camera can project several screen widths past the
-      // left edge. Fade it out before it is magnified into a partial duplicate.
+      // Hide the near inner print before it becomes a cropped duplicate.
+      // Keep the print itself opaque everywhere else; distance is conveyed by perspective.
       const edge=e.side<0&&!focus&&!glide?clamp((-d-.17)/.06,0,1):1;
       if(!edge)continue;
       const center=project(e.r,d,e.y);
@@ -279,8 +276,8 @@ window.createTour = function(host,api) {
       const inv=1/p[2];
       node.style.transform='matrix3d('+[ax[0]*inv,ax[1]*inv,0,ax[2]*inv,ay[0]*inv,ay[1]*inv,0,ay[2]*inv,0,0,1,0,p[0]*inv,p[1]*inv,0,1].join(',')+')';
       node.style.zIndex=String(Math.round(3500/center[2]));
-      node.style.opacity=String(edge*clamp(1.18-center[2]*.031,.61,1));
-      if(!touch.matches)node.firstElementChild.style.setProperty('--glaze',(clamp(center[0]/center[2]/W,-.55,.55)*135).toFixed(1)+'%');
+      const opacity=edge===1?'':String(Math.round(edge*1000)/1000);
+      if(node.style.opacity!==opacity)node.style.opacity=opacity;
       node.classList.toggle('is-focused',e===focus);
       node.classList.toggle('is-current',!focus&&e.side===1&&e.idx===selected);
     }
@@ -306,7 +303,7 @@ window.createTour = function(host,api) {
     place();
     sky.style.transform='translateX('+(Math.sin(pose.th)*4).toFixed(3)+'%)';
   }
-  function update(i){if(i!==selected){selected=i;api.select(i);sign(i);}}
+  function update(i){if(i!==selected){selected=i;api.select(i);}}
   function frame(now){
     raf=0;if(!active)return;
     const dt=clamp((now-last)*.001,.001,.12);last=now;
@@ -421,11 +418,11 @@ window.createTour = function(host,api) {
       const n=cards.find(c=>!c.hidden&&c.site===focus);
       return n?.querySelector('img').getBoundingClientRect();
     },
-    sync(idx){if(idx!==selected){selected=idx;sign(idx);focus=nearest(idx);pose=front(focus);target=pose.th;walkOrigin=pose.th+offset;draw()}},
+    sync(idx){if(idx!==selected){selected=idx;focus=nearest(idx);pose=front(focus);target=pose.th;walkOrigin=pose.th+offset;draw()}},
     pause(){active=false;drag=null;cancelAnimationFrame(raf);raf=0;host.classList.remove('dragging');},
     resume(idx,returning=false){
-      lampMap??=lightMap();poolMap??=lightMap(true);
-      active=true;measure();selected=idx;sign(idx);glide=null;last=performance.now();
+      wallLight??=bakeLight(false);floorLight??=bakeLight(true);
+      active=true;measure();selected=idx;glide=null;last=performance.now();
       wheelUntil=performance.now()+(returning?160:445);
       if(returning&&focus) {
         if(focus.idx!==idx)focus=nearest(idx);

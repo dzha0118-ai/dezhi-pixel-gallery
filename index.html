@@ -66,7 +66,7 @@ a,button{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transpar
 button{font:inherit;cursor:pointer;border:0;padding:0;background:none}
 :focus-visible{outline:2px solid var(--honey);outline-offset:6px}
 .mono{font:500 12px/1.45 var(--mono);letter-spacing:.09em}
-.mast,footer,.tour-hud{display:flex;justify-content:space-between;padding-inline:var(--pad);align-items:center}
+.mast,footer{display:flex;justify-content:space-between;padding-inline:var(--pad);align-items:center}
 .mast{position:absolute;z-index:4;inset:0 0 auto;height:clamp(78px,11.5svh,120px);text-shadow:0 2px 4px #0b153c}
 .mark{display:inline-flex;align-items:center;gap:13px;font-weight:800;font-size:20px;letter-spacing:.055em}
 .mark .mono{font-size:12px;letter-spacing:.14em;padding-left:16px;border-left:1px solid #ffffff58}
@@ -131,7 +131,7 @@ button{font:inherit;cursor:pointer;border:0;padding:0;background:none}
 .shoreline span i{width:10px;height:10px;background:var(--clementine);clip-path:polygon(20% 0,80% 0,80% 20%,100% 20%,100% 80%,80% 80%,80% 100%,20% 100%,20% 80%,0 80%,0 20%,20% 20%)}
 /* The index keeps the real artwork unobstructed. */
 .zone{padding:clamp(65px,9vw,148px) var(--pad);position:relative}
-.section-head,.case-foot,.dialog-bar,.education-row,.tour-controls,.tour-hud{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.section-head,.case-foot,.dialog-bar,.education-row,.tour-controls{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .section-head{align-items:flex-end;margin-bottom:38px}
 .zone h2{font-size:clamp(36px,4vw,76px);line-height:1.18;letter-spacing:-.04em}
 .section-label{color:var(--honey);margin:0 0 14px;font-size:12px;letter-spacing:.13em}
@@ -164,7 +164,7 @@ dialog{color:var(--cream);border:0;padding:0;background:#0c1436}
 dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
 .dialog-bar{position:sticky;z-index:3;top:0;background:#0c1436;border-bottom:1px solid var(--rule);padding:12px clamp(22px,4vw,58px)}
 .dialog-bar .mono{font-size:11px;color:var(--muted)}
-.dialog-bar button,.tour-hud button{border:none;font-size:14px}
+.dialog-bar button{border:none;font-size:14px}
 #case-content{padding:clamp(24px,3.2vw,48px) clamp(22px,4vw,58px)}
 #case-heading{font-size:clamp(30px,4vw,54px);letter-spacing:-.035em;line-height:1.17;margin:12px 0}
 .case-role{font-size:14px}
@@ -189,8 +189,6 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
 .scrub span{position:absolute;left:5px;bottom:5px;padding:3px 7px;background:#0a1236de;color:var(--cream);font:12px var(--mono)}
 /* Lake cinema */
 .tour-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;overflow:hidden;isolation:isolate}
-.tour-hud{position:absolute;top:0;left:0;right:0;z-index:2;height:clamp(74px,11svh,110px);pointer-events:none}
-.tour-hud button{pointer-events:auto}
 #tour-viewport{position:absolute;inset:0;cursor:grab;touch-action:none;overflow:clip;user-select:none;isolation:isolate;overflow-anchor:none}
 #tour-viewport:focus-visible{outline:2px solid var(--honey);outline-offset:-2px}
 .panorama{z-index:-1;inset:0 -7%;background-size:100% 100%;filter:saturate(.9) brightness(.56)}
@@ -269,7 +267,6 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   .case-notes{grid-template-columns:1fr;gap:20px}.case-notes p,.case-role{font-size:14px}.case-summary{font-size:15px}
   .case-stats{gap:8px}.case-stat{flex:1 0 74px}.case-stat b{font-size:16px}.case-stat span{font-size:11px}
   .case-foot{align-items:baseline;gap:15px}.dialog-bar .mono{font-size:10px}.scrub span{font-size:10px}
-  .tour-hud{height:76px}.tour-hud .mark{font-size:16px}.tour-hud button{font-size:13px}
   #rail{top:39%}.panel{--size:81vw}.panel .ticket{font-size:10px}
   .mount{padding:2px;border-width:3px}.panel.current .mount{box-shadow:0 0 0 2px var(--cream),0 0 0 4px #0a1138}
   .wanderer{height:min(21svh,36vw);bottom:18%;left:26%}
@@ -298,7 +295,6 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   .roles{margin:15px 0 10px;font-size:12px;gap:.6em;white-space:nowrap}
   .hero-cta{min-height:40px;font-size:13px;padding:0 18px 3px;gap:10px}
   .shoreline{bottom:2.5%;font-size:9px}.flock{top:22%;left:52%}.water{top:74%}
-  .tour-hud{height:48px}.tour-hud .mark,.tour-hud button{font-size:13px}
   .tour-controls{bottom:2%;gap:9px;width:max-content;padding:5px 12px}
   .tour-controls .arcade{min-height:36px;font-size:12px;padding:0 14px 3px}
   .now{width:186px;flex:none}.now b{font-size:13px}.now .mono{font-size:9px}.arrow{min-width:34px;height:34px}
@@ -328,10 +324,25 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
 .education-row .uni-icon{display:grid;place-items:center;width:63px;height:48px;flex:none;background:#fffef7;padding:3px;border-radius:2px}
 .uni-icon img{width:42px;height:42px;object-fit:contain}
 .uni-icon.zust img{width:100%;height:auto}
-.tour-nav{display:flex;gap:26px;pointer-events:auto}
 #gallery{background:#121b35;isolation:isolate;--honey:#ffcf68}
-#gallery .tour-hud{z-index:5;pointer-events:none;background:linear-gradient(#071434d9,transparent);height:clamp(80px,13vh,126px);padding-inline:4.6vw;text-shadow:0 1px 6px #141933}
-#gallery .tour-nav button{pointer-events:auto;text-shadow:0 1px 4px #070e35}
+/* A quiet exhibition sign, with only one progress readout below the artwork. */
+.tour-hud{
+  position:absolute;inset:0 0 auto;z-index:5;pointer-events:none;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  height:calc(64px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
+  padding-inline:max(clamp(16px,4.2vw,64px),calc(env(safe-area-inset-left) + 12px)) max(clamp(16px,4.2vw,64px),calc(env(safe-area-inset-right) + 12px));
+  background:linear-gradient(180deg,#070f26f2,#070f2690 47%,#070f2600);
+  color:#fff0d3;text-shadow:0 1px 3px #050a1d
+}
+.tour-sign{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:750;letter-spacing:.14em;white-space:nowrap}
+.tour-sign .spark{width:13px;flex:none}
+.tour-nav{display:flex;align-items:center;gap:6px}
+.tour-nav button{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;
+  min-height:44px;padding:0 10px;color:#fcf0df;font-size:13px;font-weight:650;letter-spacing:.045em;white-space:nowrap}
+.tour-nav button:hover,.tour-nav button:focus-visible{color:var(--honey)}
+.tour-nav button:focus-visible{outline-offset:-1px}
+.tour-nav button+button::before{content:"";height:13px;width:1px;margin-right:8px;background:#fff1ce47}
+.tour-nav button span{font-size:16px;font-weight:400;line-height:1}
 #tour-viewport{position:absolute;inset:0;overflow:clip;cursor:grab;touch-action:none;user-select:none;isolation:isolate;overflow-anchor:none}
 #tour-viewport:focus{outline:0}
 #tour-viewport .panorama{position:absolute;inset:-3% -7% 16%;z-index:-2;filter:saturate(.9) brightness(.91);background-size:cover;background-position:center 57%;will-change:transform;image-rendering:pixelated}
@@ -409,8 +420,6 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   #gallery .now{min-width:0;width:auto;flex:1}
   #gallery .now b{font-size:12px;display:block}
   #gallery .wanderer{height:min(14svh,23vw);bottom:17%;left:12%}
-  #gallery .tour-hud{height:74px}
-  .tour-nav{gap:15px}.tour-nav .line-link{font-size:12px}
   .case-dialog.board-case,.case-dialog.film-case{width:100vw;max-height:100dvh;max-width:none}
   .case-dialog{scrollbar-gutter:auto}
   .case-intro .section-label{font-size:10px}
@@ -421,7 +430,7 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   .lightbox-top{font-size:13px}
 }
 @media(max-height:540px) and (orientation:landscape){
-  #gallery .tour-hud{height:48px}#gallery .tour-controls{bottom:2%;width:max-content;gap:10px}
+  #gallery .tour-controls{bottom:2%;width:max-content;gap:10px}
   #gallery .wanderer{bottom:6%;height:20svh;left:10%}
   #gallery .now{flex:none;width:222px}#gallery .now b{font-size:12px}
   .hero-stage .sky{background-position:center}
@@ -474,39 +483,21 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
   box-shadow:0 0 0 2px #141626,0 1px 0 3px #c1a67c,0 4px 0 6px #1b1922,
     2px 12px 12px #05071596,3px 24px 46px #02041699;
 }
-.frame.is-current,.frame.is-focused{
-  box-shadow:0 0 0 2px #151421,0 0 0 5px #f6cb82,0 4px 0 7px #5a4137,0 19px 24px #060517a6,
-    0 0 54px #ffcd725e;
-}
-@media(hover:hover) and (pointer:fine){
-  .frame{transition:box-shadow .24s}
-  .frame:hover{box-shadow:0 0 0 2px #151421,0 0 0 5px #f6cb82,0 4px 0 7px #5a4137,0 19px 24px #060517a6,0 0 54px #ffcd725e}
-}
+/* Selecting or passing a print never changes its lighting. */
 .frame-mat{position:relative;overflow:hidden;padding:15px 16px;
   background:linear-gradient(148deg,#fff1d1,#f4e4c9 56%,#d2b891);
-  box-shadow:inset 0 0 0 2px #1a1a24,inset 0 5px 9px #45302a80}
+  box-shadow:inset 0 0 0 2px #1a1a24,inset 0 4px 0 #efcb88}
 .frame-mat img{outline:2px solid #563c2e}
-.frame-mat::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(118deg,transparent 25%,#ffeed00a 37%,#fff6d91c 43%,#fff2d007 44%,transparent 65%);
-  transform:translateX(var(--glaze,0));pointer-events:none}
-/* On touchscreens, move the cached print as a single plane. */
-@media(pointer:coarse),(hover:none){.frame-mat::after{transform:none}}
 .frame .plaque{top:calc(100% + 29px);color:#ffefd1;text-shadow:0 2px 5px #090d25}
 .frame .plaque b{font-size:25px;letter-spacing:.01em}
 .frame .plaque small{color:#e2d8cb;letter-spacing:.17em;font-size:14px}
-.frame.is-current .plaque b{color:#ffda84}
 #tour-viewport::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
   background:radial-gradient(ellipse 76% 75% at 54% 45%,transparent 56%,#05092545 100%),
     linear-gradient(0deg,#060b26a1,transparent 23%,transparent 85%,#070c292b)}
 #gallery .wanderer{filter:drop-shadow(1px 0 0 #ffd48888) drop-shadow(0 5px 5px #0407198f)}
-.tour-dialog .tour-nav button{padding:7px 11px;border:none;background:#09122f99;clip-path:var(--steps)}
-.tour-dialog .tour-nav{gap:9px}
 .sky{overflow:clip}
 .water-fx{position:absolute;pointer-events:none}
 .water-fx canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-#wayfinding{display:flex;position:absolute;z-index:4;left:50%;top:clamp(34px,6.3svh,61px);translate:-50% -50%;gap:9px;pointer-events:none}
-#wayfinding i{width:7px;height:7px;background:#fffae390;box-shadow:0 1px 2px #12183666;transition:background .3s,transform .3s}
-#wayfinding i.lit{transform:scale(1.35);background:var(--honey)}
 .chapters>.mono{color:var(--honey);font-size:11px;padding-top:24px}
 .chapters .scrub{display:grid;grid-template-columns:1fr;gap:5px}
 .chapters .scrub button{display:flex;align-items:center;gap:13px;padding:7px 8px;text-align:left;background:#111e3f}
@@ -524,8 +515,6 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
   .chapters .scrub span{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:11px}
   .chapters .scrub small{font-size:10px}
 }
-@media(max-width:700px){#wayfinding{top:11%;gap:7px}#wayfinding i{width:5px;height:5px}}
-@media(max-height:515px){#wayfinding{display:none}}
 .explore-caption span+span{display:none}
 #tour-lens{display:none}
 @media(max-aspect-ratio:93/100){
@@ -542,12 +531,11 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
   #gallery #tour-viewport .explore-caption{display:none}
 }
 @media(pointer:coarse),(max-width:700px){
-  #gallery .tour-hud{
-    padding-inline:max(4.6vw,calc(env(safe-area-inset-left) + 10px)) max(4.6vw,calc(env(safe-area-inset-right) + 10px));
-    padding-top:env(safe-area-inset-top);height:calc(70px + env(safe-area-inset-top));gap:8px
-  }
-  #gallery .tour-nav{gap:6px}
-  #gallery .tour-nav button{min-height:44px;padding:6px 10px}
+  .tour-hud{height:calc(56px + env(safe-area-inset-top));gap:8px}
+  .tour-sign{font-size:13px;gap:7px}
+  .tour-nav{gap:3px}
+  .tour-nav button{padding-inline:7px}
+  .tour-nav button+button::before{margin-right:4px}
   #gallery .tour-controls{bottom:max(3.5%,calc(10px + env(safe-area-inset-bottom)));gap:6px;padding:8px}
   #gallery .tour-controls .arrow{width:44px;min-width:44px;height:44px;flex:none}
   #gallery .tour-controls .arcade{min-height:44px;flex:none}
@@ -557,7 +545,6 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
   .explore-caption{display:none}
 }
 @media(max-width:700px) and (orientation:portrait){
-  #wayfinding{top:calc(83px + env(safe-area-inset-top))}
   #gallery .tour-controls{width:94%;max-width:480px}
   #gallery .tour-controls .arcade{padding-inline:10px}
   #gallery .now b{font-size:clamp(12px,3.25vw,14px)}
@@ -568,7 +555,7 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
   .explore-caption span+span{display:inline}
 }
 @media(max-height:540px) and (orientation:landscape){
-  #gallery .tour-hud{height:calc(52px + env(safe-area-inset-top))}
+  .tour-hud{height:calc(52px + env(safe-area-inset-top))}
   #gallery .tour-controls{bottom:max(6px,env(safe-area-inset-bottom));padding:5px 8px}
   #gallery .wanderer{bottom:max(6%,env(safe-area-inset-bottom))}
 }
@@ -1811,10 +1798,12 @@ playOverture();
 </dialog>
 <dialog id="gallery" class="tour-dialog" aria-label="像素环廊">
   <div class="tour-hud">
-    <div class="mark"><i class="spark"></i> 像素环廊</div>
-    <div class="tour-nav"><button type="button" class="line-link" id="go-index">作品索引</button><button type="button" class="line-link" id="close-tour">退出展厅 ×</button></div>
+    <div class="tour-sign"><i class="spark" aria-hidden="true"></i><span>像素环廊</span></div>
+    <nav class="tour-nav" aria-label="展厅导航">
+      <button type="button" id="go-index">作品索引</button>
+      <button type="button" id="close-tour" aria-label="退出展厅">退出 <span aria-hidden="true">×</span></button>
+    </nav>
   </div>
-  <div id="wayfinding" aria-hidden="true"></div>
   <div id="tour-viewport" tabindex="0" role="region" aria-label="左右滑动、滚轮或方向键切换展位，回车查看作品">
     <div class="panorama"></div><canvas id="architecture" aria-hidden="true"></canvas>
     <div id="rail"></div><div class="explore-caption mono"><span>滚动 / 拖动漫游 · 点击画框展开</span><span>左右滑动 · 轻触画框查看</span></div>
@@ -2011,11 +2000,8 @@ window.createTour = function(host,api) {
   const cards=[], sites=[];
   let active=false, raf=0, pose, target, focus=null, drag, selected=0;
   let W,H,F,lens,portrait,offset,cy,sy,cp,sp, last=0, glide, wheelUntil=0, handed=1, dirty=true,walkOrigin=null;
-  const signs=host.parentNode.querySelector('#wayfinding');
   const lensButtons=host.parentNode.querySelectorAll('#tour-lens button');
   let closeView=false;
-  signs.innerHTML=chapters.map(()=>'<i></i>').join('');
-  function sign(n){Array.from(signs.children).forEach((s,i)=>s.classList.toggle('lit',i===n))}
   // Each passage shows both image and label, and wraps indefinitely.
   for(let side of [1,-1]){
     // Keep the inner print one project behind the outer wall at every stop.
@@ -2087,7 +2073,7 @@ window.createTour = function(host,api) {
   const stripX=new Float64Array(210),stripY=new Float64Array(210),stripZ=new Float64Array(210);
   const clips=new Map();
   function strip(r1,y1,r2,y2,start,end,steps,color){
-    // During a walk only the lights and prints move. The floor and the
+    // During a walk only the wall fittings and prints move. The floor and the
     // two wall masks stay fixed until the lens or camera pose changes.
     const reuse=color===null&&!glide&&!focus;
     const key=r1===r2?r1:0;
@@ -2127,52 +2113,59 @@ window.createTour = function(host,api) {
     const g=ctx.createLinearGradient(0,a,0,b);
     colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g;
   };
-  // Paint the light falloff once. World-space tangents below keep each
-  // light attached to the curved plaster even when the camera is turning.
-  function lightMap(floor=false){
+  const smooth=t=>{const u=clamp(t,0,1);return u*u*(3-2*u)};
+  let wallLight,floorLight;
+  function bakeLight(floor){
     const tile=document.createElement('canvas');
-    tile.width=224;tile.height=256;
-    const g=tile.getContext('2d');
-    for(let j=0;j<256;j++){
-      const t=j/255;
-      const w=floor?110:Math.min(111,27+182*t);
-      const a=floor?.39*(1-t)**2:Math.min(1,t*32)*(.81*(1-t)**1.48+.12*(1-t));
-      const glow=g.createLinearGradient(112-w,0,112+w,0);
-      glow.addColorStop(0,'#ffa95c00');glow.addColorStop(.18,'#ffb67052');
-      glow.addColorStop(.5,floor?'#ffd099':'#ffebbd');
-      glow.addColorStop(.82,'#ffb67052');glow.addColorStop(1,'#ffa95c00');
-      g.fillStyle=glow;g.globalAlpha=a;g.fillRect(0,j,224,1);
+    tile.width=128;tile.height=128;
+    const g=tile.getContext('2d'), half=tile.width*.5;
+    for(let y=0;y<tile.height;y++){
+      const t=y/(tile.height-1);
+      const w=half*(floor?.94:.27+.70*Math.sqrt(t));
+      const fade=smooth(t/(floor?.11:.085))*(1-t)**(floor?2.3:1.35);
+      const color=g.createLinearGradient(half-w,0,half+w,0);
+      color.addColorStop(0,'#ffb56200');color.addColorStop(.23,'#ffc17a5e');
+      color.addColorStop(.5,floor?'#efb168':'#ffe1a7');
+      color.addColorStop(.77,'#ffc17a5e');color.addColorStop(1,'#ffb56200');
+      g.fillStyle=color;g.globalAlpha=fade*(floor?.23:.84);g.fillRect(0,y,tile.width,1);
     }
     return tile;
   }
-  let lampMap,poolMap;
-  function cast(tile,r,a,side){
-    const floor=tile===poolMap;
-    const start=floor?0:3.96;
-    const width=floor?1.85:2.31;
-    const sample=(u,v)=>{
-      const p=project(floor?r-v*side*2.35:r,a+u*width/r,floor?0:start*(1-v));
-      return p[2]>.25?[W*.5+p[0]/p[2],H*.5+p[1]/p[2]]:null;
-    };
-    const mid=sample(0,0);
-    if(!mid||mid[0]<-W*.65||mid[0]>1.65*W)return;
-    const edge=sample(.08,0),bottom=sample(0,1);
-    if(!edge||!bottom)return;
-    const dx=(edge[0]-mid[0])*12.5,dy=(edge[1]-mid[1])*12.5;
-    if(Math.abs(dx)>W*2||Math.abs(bottom[1]-mid[1])>H*3)return;
-    ctx.save();
-    ctx.transform(2*dx/tile.width,2*dy/tile.width,(bottom[0]-mid[0])/tile.height,
-      (bottom[1]-mid[1])/tile.height,mid[0],mid[1]);
-    ctx.drawImage(tile,-tile.width/2,0);
+  // Copy a single cached soft light. Its axis and angular tangent are taken
+  // from the room, never from the selected print or from the cursor.
+  function paintLight(tile,a,head,tail,halfWidth,edge){
+    const z=head[2],k=tail[2];
+    const alpha=edge*smooth((Math.min(z,k)-.75)/1.45);
+    if(!alpha)return;
+    const x=head[0]/z,y=head[1]/z;
+    const tangent=-Math.cos(a)*cy-Math.sin(a)*sy;
+    const dZ=tangent*cp, dX=(Math.cos(a)*sy-Math.sin(a)*cy)*F,dY=tangent*sp*F;
+    const hw=(dX-x*dZ)/z*halfWidth,hh=(dY-y*dZ)/z*halfWidth;
+    const vx=tail[0]/k-x,vy=tail[1]/k-y;
+    const tx=W*.5+x,ty=H*.5+y;
+    // Cull using the entire projected patch, not its center. An on-screen
+    // light can only disappear after it fades or its last pixel leaves the view.
+    if(tx+Math.min(0,vx)-Math.abs(hw)>=W||tx+Math.max(0,vx)+Math.abs(hw)<=0||
+       ty+Math.min(0,vy)-Math.abs(hh)>=H||ty+Math.max(0,vy)+Math.abs(hh)<=0)return;
+    ctx.save();ctx.globalAlpha=alpha;
+    ctx.transform(2*hw/tile.width,2*hh/tile.width,vx/tile.height,vy/tile.height,tx,ty);
+    ctx.drawImage(tile,-tile.width*.5,0);
     ctx.restore();
   }
-  function interior(onlyLights=false){
+  function eachBay(side,start,end,drawBay){
+    const phase=mod(-pose.th-shift(side),step);
+    const last=Math.floor((phase-end+.18)/step);
+    for(let i=Math.ceil((phase-start-.18)/step);i<=last;i++)drawBay(phase-i*step);
+  }
+  function interior(onlyFittings=false){
     const h=H/2+F*pose.pitch;
     const detail=clamp(Math.ceil(W/11),54,104);
     const band=(a,b,y,c)=>strip(a,y,b,y,.55,-1.95,Math.min(94,detail),c);
     ctx.clearRect(0,0,W,H);
-    if(!onlyLights) {
-    ctx.fillStyle=ramp(h,H,'#49516c','#28344e','#19253e','#0c142c');ctx.fillRect(0,h,W,H-h);
+    if(!onlyFittings) {
+    // Use a continuous wash on the curved shell, so the floor and wall
+    // exposure doesn't depend on which discrete fixtures are visible.
+    ctx.fillStyle=ramp(h,H,'#52536b','#33384f','#1b2841','#0c142c');ctx.fillRect(0,h,W,H-h);
     // Floor inlays, the carpet border, and the curved ceiling share the same axis.
     band(12.2,13.26,0,'#8187a136');band(16.94,18,0,'#8187a136');
     for(let r of [13.30,13.395,16.75,16.85]) band(r,r+.014,0,'#d4b180ad');
@@ -2182,7 +2175,7 @@ window.createTour = function(host,api) {
 
     // Skylight reveals the campus evening through the ring.
     const roof=5.78;
-    if(!onlyLights) {
+    if(!onlyFittings) {
     band(12.18,13.38,roof,'#151d36');band(16.93,18.04,roof,'#151d36');
     for(let r of [13.36,16.93]){
       band(r-.055,r+.082,roof,'#ffbd6322');
@@ -2191,27 +2184,25 @@ window.createTour = function(host,api) {
     for(let r of [14.23,16.08])band(r,r+.03,roof,'#11172cb8');
     for(let r of [12.61,13.25,17.08,17.62])band(r,r+.038,roof,'#050916c9');
     }
+    const tangentAngle=Math.acos(12.2/pose.r);
     if(ctx!==fixed){
+      // A much weaker spill beside the outside wall. Clip it to the floor,
+      // so it cannot wash across a frame or create a white foreground patch.
       ctx.save();
       band(12.21,17.99,0,null);
-      for(let side of [1,-1]){
-        const r=side>0?18:12.2;
-        for(let i=-3;i<=7;i++){
-          const a=mod(-pose.th-shift(side),step)-i*step;
-          if(side<0&&Math.abs(a)>Math.acos(12.2/pose.r))continue;
-          cast(poolMap,r,a,side);
-        }
-      }
+      eachBay(1,.55,-1.95,a=>{
+        const edge=smooth(Math.min((.55-a)/.16,(a+1.95)/.16));
+        if(edge)paintLight(floorLight,a,project(17.98,a,0),project(16.22,a,0),1.25,edge);
+      });
       ctx.restore();
     }
     for(let side of [1,-1]) {
       const r=side>0?18:12.2;
-      const tangent=Math.acos(12.2/pose.r);
-      const start=side>0?1.2:tangent,end=side>0?-1.84:-tangent;
+      const start=side>0?1.2:tangentAngle,end=side>0?-1.84:-tangentAngle;
       const trim=(y1,y2,color)=>strip(r,y1,r,y2,start,end,side>0?detail:Math.min(70,detail),color);
-      if(!onlyLights){
-      trim(0,roof,side>0?ramp(0,H,'#12172e','#2c3649','#414859','#2a3043','#111931'):
-        ramp(0,H,'#11172c','#292f41','#383d52','#22283e','#10142b'));
+      if(!onlyFittings){
+      trim(0,roof,side>0?ramp(0,H,'#171a2e','#3e3945','#464b5a','#2b3448','#121a32'):
+        ramp(0,H,'#14182b','#323141','#3c4156','#232e42','#10152d'));
       // The lower edge and cornice make the bend legible even when stationary.
       trim(0,.19,'#101628');trim(.035,.065,'#db9e68');trim(.17,.20,'#fcd294');
       trim(.20,.28,'#ffb16e21');trim(.28,.43,'#fba3590f');
@@ -2222,24 +2213,19 @@ window.createTour = function(host,api) {
       if(ctx===fixed)continue;
       ctx.save();
       trim(.20,roof-.36,null);
-      for(let i=-4;i<10;i++){
-        const a=mod(-pose.th-shift(side),step)-i*step;
-        if(a<end-.2||a>start+.2)continue;
+      eachBay(side,start,end,a=>{
         const line=a-step/2;
-        if(line>end&&line<start)strip(r,.22,r,roof-.35,line,line+.001,1,'#060d2152');
-        if(a<end||a>start)continue;
-        const v=project(r,a,3.75);if(v[2]<.45)continue;
-        cast(lampMap,r,a,side);
-        for (const [low,high,half,color] of [[3.96,4.035,.48,'#121628'],[3.938,3.965,.44,'#ad764f'],[3.916,3.947,.395,'#fff5ce']]){
-          strip(r,low,r,high,a-half/r,a+half/r,2,color);
-        }
-      }
+        if(line>end&&line<start)strip(r,.22,r,roof-.35,line,line+.001,1,'#080e252e');
+        const edge=smooth(Math.min((start-a)/.17,(a-end)/.17));
+        if(!edge)return;
+        const head=project(r,a,3.94);
+        paintLight(wallLight,a,head,project(r,a,.30),side>0?1.41:1.18,edge);
+        ctx.globalAlpha=edge*smooth((head[2]-.75)/1.45);
+        strip(r,3.94,r,4.035,a-.47/r,a+.47/r,2,'#1c2033');
+        strip(r,3.929,r,3.956,a-.40/r,a+.40/r,2,'#ffd8a5ce');
+        ctx.globalAlpha=1;
+      });
       ctx.restore();
-    }
-    if(ctx===fixed){
-      const g=ctx.createRadialGradient(W*.45,h,0,W*.45,h,H*.25);
-      g.addColorStop(0,'#ffdbbb40');g.addColorStop(1,'#ffdfc700');
-      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     }
   }
   function place(){
@@ -2250,8 +2236,8 @@ window.createTour = function(host,api) {
     for(const e of sites){
       const d=nearby(e.a,pose.th)-pose.th;
       if(Math.abs(d)>(e.side<0?limit-.045:limit+.74))continue;
-      // A print beside the camera can project several screen widths past the
-      // left edge. Fade it out before it is magnified into a partial duplicate.
+      // Hide the near inner print before it becomes a cropped duplicate.
+      // Keep the print itself opaque everywhere else; distance is conveyed by perspective.
       const edge=e.side<0&&!focus&&!glide?clamp((-d-.17)/.06,0,1):1;
       if(!edge)continue;
       const center=project(e.r,d,e.y);
@@ -2275,8 +2261,8 @@ window.createTour = function(host,api) {
       const inv=1/p[2];
       node.style.transform='matrix3d('+[ax[0]*inv,ax[1]*inv,0,ax[2]*inv,ay[0]*inv,ay[1]*inv,0,ay[2]*inv,0,0,1,0,p[0]*inv,p[1]*inv,0,1].join(',')+')';
       node.style.zIndex=String(Math.round(3500/center[2]));
-      node.style.opacity=String(edge*clamp(1.18-center[2]*.031,.61,1));
-      if(!touch.matches)node.firstElementChild.style.setProperty('--glaze',(clamp(center[0]/center[2]/W,-.55,.55)*135).toFixed(1)+'%');
+      const opacity=edge===1?'':String(Math.round(edge*1000)/1000);
+      if(node.style.opacity!==opacity)node.style.opacity=opacity;
       node.classList.toggle('is-focused',e===focus);
       node.classList.toggle('is-current',!focus&&e.side===1&&e.idx===selected);
     }
@@ -2302,7 +2288,7 @@ window.createTour = function(host,api) {
     place();
     sky.style.transform='translateX('+(Math.sin(pose.th)*4).toFixed(3)+'%)';
   }
-  function update(i){if(i!==selected){selected=i;api.select(i);sign(i);}}
+  function update(i){if(i!==selected){selected=i;api.select(i);}}
   function frame(now){
     raf=0;if(!active)return;
     const dt=clamp((now-last)*.001,.001,.12);last=now;
@@ -2417,11 +2403,11 @@ window.createTour = function(host,api) {
       const n=cards.find(c=>!c.hidden&&c.site===focus);
       return n?.querySelector('img').getBoundingClientRect();
     },
-    sync(idx){if(idx!==selected){selected=idx;sign(idx);focus=nearest(idx);pose=front(focus);target=pose.th;walkOrigin=pose.th+offset;draw()}},
+    sync(idx){if(idx!==selected){selected=idx;focus=nearest(idx);pose=front(focus);target=pose.th;walkOrigin=pose.th+offset;draw()}},
     pause(){active=false;drag=null;cancelAnimationFrame(raf);raf=0;host.classList.remove('dragging');},
     resume(idx,returning=false){
-      lampMap??=lightMap();poolMap??=lightMap(true);
-      active=true;measure();selected=idx;sign(idx);glide=null;last=performance.now();
+      wallLight??=bakeLight(false);floorLight??=bakeLight(true);
+      active=true;measure();selected=idx;glide=null;last=performance.now();
       wheelUntil=performance.now()+(returning?160:445);
       if(returning&&focus) {
         if(focus.idx!==idx)focus=nearest(idx);
