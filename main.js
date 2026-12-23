@@ -89,6 +89,9 @@
       el.append(star);
     }
   });
+  // Allow role titles to break at the phrase boundary without changing the
+  // project data, link labels or spoken text.
+  const displayTitle=title=>title.replace(/(项目负责人|负责人)$/,'<wbr>$1');
   const projectLink=c=>c.website
     ? `href="${c.website}" data-portal="${c.id}" rel="noreferrer"`
     : `href="#case/${c.id}"`;
@@ -99,7 +102,7 @@
        ${c.films?'<span class="film"><i class="play"></i></span>':''}
       </span>
       <span class="card-meta"><span class="mono">${c.website?'LIVE SITE / 访问网站':c.kicker.split(' / ')[1]}</span>
-        <b>${c.title}</b><span class="card-desc">${c.teaser||c.summary}</span>
+        <b>${displayTitle(c.title)}</b><span class="card-desc">${c.teaser||c.summary}</span>
       </span><span class="jump" aria-hidden="true">↗</span>
     </a>`).join('');
   document.querySelectorAll('#work-grid .cover-wrap img').forEach((img,i) => {
@@ -375,7 +378,7 @@
     content.innerHTML=`
       <div class="case-spread">
         <header class="case-intro"><div class="mono section-label">${c.kicker.split(' / ').pop()}</div>
-          <h2 id="case-heading">${c.title}</h2>
+          <h2 id="case-heading">${displayTitle(c.title)}</h2>
           ${c.collection?'<p class="case-summary">'+c.summary+'</p>':'<div class="case-role">'+c.role+'</div>'}
           ${special?'':'<p class="case-summary">'+c.summary+'</p><div class="mono focus-line">'+c.meta+'</div>'}
         </header>

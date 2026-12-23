@@ -1,6 +1,8 @@
 @font-face{font-family:DM;src:url(./fonts/dm-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:DM;src:url(./fonts/dm-mono-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Arc;src:url(./fonts/arc-pixel-display.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{
+  --display:Arc,"PingFang SC","Microsoft YaHei",sans-serif;
   --ink:#0a1032;--cream:#fff6d8;--muted:#b7c2e7;--dim:#939ece;--honey:#ffcf68;--clementine:#ff905e;
   --rule:#333960;--mono:DM,Consolas,monospace;--pad:max(6.8vw,(100vw - 1580px)/2);
   --steps:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
@@ -52,13 +54,17 @@ button{font:inherit;cursor:pointer;border:0;padding:0;background:none}
 @keyframes flap{0%,100%{transform:scaleY(.9)}50%{transform:scaleY(-.55)}}
 .water{position:absolute;top:73.4%;left:63%;width:1.2%;height:2px;background:#fff7b0;box-shadow:2.7vw .7vh #ffcf81,-.8vw 1.6vh #ffdd7b,3.8vw 3.1vh #ffe29b,.4vw 4vh #ffbb86,1.7vw 5.1vh #ffda93,-1.2vw 5.9vh #ffdc9b;animation:ripples 3s steps(5) infinite alternate}
 @keyframes ripples{0%{opacity:.2;transform:scaleX(.75)}65%{opacity:.94}100%{opacity:.35;transform:scaleX(1.4) translateX(3px)}}
-.hero-copy{position:absolute;top:50%;left:var(--pad);transform:translateY(-50%);width:min(43vw,68svh,790px);color:var(--cream)}
+.hero-copy{position:absolute;top:50%;left:var(--pad);transform:translateY(-50%);width:min(43vw,68svh,790px);color:var(--cream);container-type:inline-size}
 .eyebrow{font-size:clamp(11px,1.05vw,17px);display:flex;gap:13px;align-items:center;letter-spacing:.15em;margin:0 0 clamp(23px,3.4svh,42px);text-shadow:0 2px #111b4e}
 .eyebrow span{color:#ffc464}
 .eyebrow i{width:26px;height:4px;background:var(--honey)}
-#name{display:grid;gap:clamp(13px,2.1svh,22px);color:#fff5d7;filter:drop-shadow(0 5px #be7582) drop-shadow(0 6px #121743) drop-shadow(0 8px 0 #17103a40)}
-#name span:first-child{width:93.1818%}
-#name svg{width:100%;overflow:visible}
+#name{display:grid;gap:2.4cqw;color:#fff4d6;text-shadow:0 .025em 0 #321c474f}
+#name span{display:flex;align-items:center;white-space:nowrap;height:19.75cqw;gap:2.2cqw;font:400 27.4cqw/.72 var(--display);letter-spacing:-.001em}
+#name i{font:400 18.8cqw/.72 var(--display);color:#ffc765;transform:translateY(-.13cqw)}
+@supports not (font-size:1cqw){
+  #name{gap:1vw}#name span{font-size:min(11.5vw,17vh,210px);gap:1vw}#name i{font-size:.686em}
+  @media(max-width:700px) and (orientation:portrait){#name span{font-size:min(22vw,10.5vh)}}
+}
 .roles{font-size:clamp(15px,1.48vw,25px);letter-spacing:.095em;font-weight:650;display:flex;align-items:center;gap:1em;margin:clamp(29px,4.5svh,60px) 0 clamp(28px,4.3svh,52px);line-height:1.5;text-shadow:0 2px 4px #080e49,0 0 12px #07134780}
 .roles em{font-style:normal;font-size:.64em;color:var(--honey)}
 .arcade{isolation:isolate;position:relative;justify-content:center;gap:16px;padding:0 32px 3px;min-height:58px;letter-spacing:.115em;font-size:17px;font-weight:850;color:#1c1636;filter:drop-shadow(0 4px #0c133e);transition:translate .14s ease}
@@ -194,7 +200,6 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   .flock{top:51%;left:65%;width:20%;height:9%}.flock i{width:15px;height:7px}
   .water{top:83%;left:66%}
   .hero-copy{top:max(13.8%,84px);left:var(--pad);width:min(83vw,39svh);transform:none}
-  #name{gap:clamp(10px,1.7vh,18px);filter:drop-shadow(0 3px #be7582) drop-shadow(0 4px #121743)}
   .eyebrow{font-size:clamp(10px,2.5vw,14px);margin:0 0 17px;gap:10px}
   .eyebrow i{width:18px;height:3px}
   .roles{margin:23px 0 20px;font-size:clamp(13px,3.55vw,20px);letter-spacing:.04em;gap:.7em;white-space:nowrap}
@@ -240,7 +245,6 @@ dialog::backdrop{background:#040a25c9;backdrop-filter:blur(8px)}
   .hero-stage .sky{inset:-5px -10px;height:auto;background-size:100% 100%;mask-image:none}
   .hero-copy{top:51%;left:var(--pad);transform:translateY(-50%);width:min(42vw,65svh)}
   .figure{height:60%;bottom:9%;left:79%}.eyebrow{display:none}
-  #name{gap:8px;filter:drop-shadow(0 3px #be7582) drop-shadow(0 3px #121743)}
   .roles{margin:15px 0 10px;font-size:12px;gap:.6em;white-space:nowrap}
   .hero-cta{min-height:40px;font-size:13px;padding:0 18px 3px;gap:10px}
   .shoreline{bottom:2.5%;font-size:9px}.flock{top:22%;left:52%}.water{top:74%}

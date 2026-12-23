@@ -58,3 +58,32 @@ html[data-overture] .hero-stage{transform-origin:var(--fountain,65% 80%);will-ch
   html[data-overture="loading"] body::before,#overture:not([hidden]){display:none}
   html[data-overture] :is(.mast,.hero-copy,.figure,.shoreline){opacity:1}
 }
+
+/* Arc is the title face. Body copy, controls at small sizes, and DM metadata
+   retain the text faces so the exhibition stays readable on compact screens. */
+.mast .mark,footer .mark,.hero .hero-cta,.tour-hud .tour-sign,
+.zone h2,.work-card .card-meta b,#case #case-heading,
+.frame .plaque b,.reel-head h3,#intern-heading{
+  font-family:var(--display);font-weight:400;font-synthesis:none
+}
+.mast .mark,footer .mark{font-size:clamp(23px,2.1vw,32px);letter-spacing:.04em}
+.mast nav{font-size:clamp(14px,1.08vw,18px)}
+.hero .roles{letter-spacing:.075em}
+.hero .hero-cta{font-size:clamp(20px,1.75vw,25px);padding-top:0;line-height:1.1;letter-spacing:.04em}
+.hero-cta .play{height:15px;width:12px}
+.tour-hud .tour-sign{font-size:20px;letter-spacing:.04em}
+.zone h2,.reel-head h3,#intern-heading{letter-spacing:.035em}
+.work-card .card-meta b,#case #case-heading{
+  letter-spacing:.012em;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere
+}
+.frame .plaque b{letter-spacing:.02em}
+@media(max-width:700px),(max-aspect-ratio:4/5){
+  .mast .mark,footer .mark{font-size:21px;gap:7px}
+  .mast .mark .spark{width:16px}
+  .mast nav{font-size:13px;gap:16px}
+  .work-card .card-meta b{font-size:clamp(18px,4.6vw,24px);line-height:1.32}
+}
+@media(max-width:365px){
+  .mast .mark,footer .mark{font-size:18px}
+  .mast nav{font-size:12px;gap:11px}
+}

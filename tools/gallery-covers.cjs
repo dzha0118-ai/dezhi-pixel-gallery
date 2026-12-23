@@ -53,6 +53,12 @@ async function build() {
   // The first response carries everything needed to enter and browse. Large
   // prints and video streams stay separate to avoid blocking the opening.
   const figure = dataURL(await sharp('assets/dezhi.webp').webp({quality:90}).toBuffer());
+  // The display subset is also the homepage wordmark. Embed it in the first
+  // response so both the local file and web versions use the same lettering.
+  const arcPath = 'fonts/arc-pixel-display.woff2';
+  const arc = await fs.readFile(arcPath);
+  const styles = (await fs.readFile('style.css','utf8')).replace('./'+arcPath,
+    'data:font/woff2;base64,'+arc.toString('base64'));
   const fields = {
     icon: dataURL(await sharp('assets/dezhi.webp').resize({height:64}).webp().toBuffer()),
     figure,
@@ -61,7 +67,7 @@ async function build() {
     zust: dataURL(await fs.readFile('assets/collection/zust.webp')),
     opening: dataURL(scene),
     campus: dataURL(skyline),
-    styles: (await fs.readFile('style.css','utf8')) + '\n' + (await fs.readFile('exhibition.css','utf8')) +
+    styles: styles + '\n' + (await fs.readFile('exhibition.css','utf8')) +
       '\n.sky,.panorama{--campus:url(' + dataURL(firstSky) + ')}.figure,.sprite{--portrait:url(' + figure + ')}',
     covers: JSON.stringify(previews),
     thumbs: JSON.stringify(embedded),
