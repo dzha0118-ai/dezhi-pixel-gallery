@@ -37,6 +37,13 @@
   #case .dialog-bar .mono{letter-spacing:.04em;font-size:9px}
 }
 
+@media (pointer:coarse),(hover:none){
+  /* Keep the constellation, but only animate the bright stars on a small screen. */
+  .twinkles i:nth-child(odd){animation:none;opacity:.32}
+  .hero[data-campus-paused] :is(.twinkles i,.flock,.flock i,.figure img,.shoreline i),
+  .hero[data-campus-paused] .twinkles::after{animation-play-state:paused}
+}
+
 /* The canvas fades through to the live homepage, including its own fountain. */
 html[data-overture="loading"] body::before{
   content:"";position:fixed;inset:0;z-index:99;background:#06091b;pointer-events:none

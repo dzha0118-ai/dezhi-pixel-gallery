@@ -1293,6 +1293,13 @@ body:has(#gallery[open]) .hero-stage,body:has(#gallery[open]) .hero-copy,body:ha
   #case .dialog-bar .mono{letter-spacing:.04em;font-size:9px}
 }
 
+@media (pointer:coarse),(hover:none){
+  /* Keep the constellation, but only animate the bright stars on a small screen. */
+  .twinkles i:nth-child(odd){animation:none;opacity:.32}
+  .hero[data-campus-paused] :is(.twinkles i,.flock,.flock i,.figure img,.shoreline i),
+  .hero[data-campus-paused] .twinkles::after{animation-play-state:paused}
+}
+
 /* The canvas fades through to the live homepage, including its own fountain. */
 html[data-overture="loading"] body::before{
   content:"";position:fixed;inset:0;z-index:99;background:#06091b;pointer-events:none
@@ -2922,21 +2929,55 @@ window.lightCampus=function(canvas,sky,reduced){
     }
     c.globalAlpha=1;c.globalCompositeOperation='source-over';
   }
-  let visible=false,timer;
+  // Move the plate and its water together. The smallest horizontal bleed is 10px.
+  const touch=matchMedia('(pointer: coarse), (hover: none)');
+  const hero=sky.closest('.hero');
+  const water=canvas.parentElement;
+  let visible=false,timer,drift;
+  // Portrait crops the panorama. Keep the full fountain geometry for the
+  // opening camera, but allocate water pixels only inside the sky's clip.
+  function fitWater(){
+    const width=parseFloat(water.style.width),left=parseFloat(water.style.left);
+    if(!width)return;
+    const scale=1008/width;
+    const start=touch.matches ? Math.max(0,Math.floor(-left*scale)-1) : 0;
+    const end=touch.matches ? Math.min(1008,Math.ceil((sky.clientWidth-left)*scale)+1) : 1008;
+    canvas.width=end-start;
+    canvas.style.left=start/1008*100+'%';
+    canvas.style.width=canvas.width/1008*100+'%';
+    c.setTransform(1,0,0,1,-start,0);
+    c.imageSmoothingEnabled=false;
+    update();
+  }
   plate.onload=()=>{if(visible)update()};
   function update(){
     clearTimeout(timer);
-    if(!visible||document.hidden||document.documentElement.dataset.overture||document.querySelector('dialog[open]'))return;
+    const shown=visible&&!document.hidden&&!document.documentElement.dataset.overture&&!document.querySelector('dialog[open]');
+    hero.toggleAttribute('data-campus-paused',!shown);
+    if(!touch.matches||reduced.matches){
+      drift?.cancel();drift=null;
+    }else if(!shown){
+      drift?.pause();
+    }else if(!drift){
+      drift=sky.animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'}],
+        {duration:6400,delay:-3200,direction:'alternate',easing:'ease-in-out',iterations:Infinity});
+    }else if(drift.playState==='paused')drift.play();
+    if(!shown)return;
+    draw();
+  }
+  function draw(){
     const t=reduced.matches?0:performance.now()/1000;
-    c.clearRect(0,0,canvas.width,canvas.height);
+    c.clearRect(0,0,1008,576);
     lights(t);fountain(t);
-    if(!reduced.matches)timer=setTimeout(update,1000/18);
+    if(!reduced.matches)timer=setTimeout(draw,1000/(touch.matches?14:18));
   }
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe(sky);
   const dialogs=new MutationObserver(update);
   dialogs.observe(document.documentElement,{attributeFilter:['data-overture']});
   document.querySelectorAll('dialog').forEach(el=>dialogs.observe(el,{attributeFilter:['open']}));
   document.addEventListener('visibilitychange',update);
+  new ResizeObserver(fitWater).observe(sky);
+  touch.addEventListener('change',fitWater);
   reduced.addEventListener('change',update);
 };
 
@@ -2945,6 +2986,7 @@ window.lightCampus=function(canvas,sky,reduced){
 // Artwork and controls stay in normal flow; only the light behind them moves.
 window.createVoyage = function createVoyage(dialog, reduced) {
   const toggle=dialog.querySelector('#sky-toggle');
+  const touch=matchMedia('(pointer: coarse), (hover: none)');
   const {sin,cos,PI}=Math;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -2952,7 +2994,7 @@ window.createVoyage = function createVoyage(dialog, reduced) {
   const cursor={x:0,y:0,tx:0,ty:0,energy:0,target:0};
   let canvas,ctx,ink,w,h,step,pitch,frame=0,clock=0,time=0,paused=false;
   const bins=Array.from({length:24},()=>[]);
-  let columns=[],lastScroll=0,active=false;
+  let columns=[],lastScroll=0,active=false,mobile=false;
   const source=new Image();
   source.onload=()=>{
     const surface=document.createElement('canvas');
@@ -2968,14 +3010,16 @@ window.createVoyage = function createVoyage(dialog, reduced) {
     if(!canvas||!dialog.open)return;
     w=dialog.clientWidth;h=dialog.clientHeight;
     if(!w||!h)return;
-    const density=Math.min(1.6,window.devicePixelRatio||1,Math.sqrt(1800000/(w*h)));
+    // A coarser print reads better on a phone and costs fewer samples per frame.
+    mobile=touch.matches;
+    const density=Math.min(mobile?1.25:1.6,window.devicePixelRatio||1,Math.sqrt((mobile?900000:1800000)/(w*h)));
     canvas.style.height=h+'px';
     const width=Math.round(w*density),height=Math.round(h*density);
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
     ctx=canvas.getContext('2d');
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-    pitch=Math.max(7,Math.min(14,w/94));
-    step=pitch*.55;
+    pitch=Math.max(mobile?10:7,Math.min(14,w/94));
+    step=pitch*(mobile ? .61 : .55);
     const box=canvas.getBoundingClientRect();
     // Quiet the screen print where there is type. Keep the gutters luminous.
     const quiet=[];
@@ -3000,15 +3044,17 @@ window.createVoyage = function createVoyage(dialog, reduced) {
 
   function paint(){
     if(!ctx)return;
-    const t=time*.64,reach=Math.min(158,w*.31);
+    const t=time*(mobile ? .78 : .64),reach=Math.min(158,w*.31);
+    // Keep the crests visible in the gaps between the title and full-width prints.
+    const quietArea=mobile ? 17*17 : 36*36;
     for(const bin of bins)bin.length=0;
     lastScroll=dialog.scrollTop;
     ctx.clearRect(0,0,w,h);
     // Two slow crests of one current, refracted through the cover's luminance.
     for(const {x,u,phi,spans} of columns){
       const rise=sin(phi-t),fall=cos(phi*1.27+t*.76);
-      const y1=h*(.23+.114*rise+.04*fall);
-      const y2=h*(.79+.124*fall-.046*rise);
+      const y1=h*((mobile ? .196 : .23)+.114*rise+.04*fall);
+      const y2=h*((mobile ? .75 : .79)+.124*fall-.046*rise);
       const band=Math.min(h*.23,154)*(1+.19*sin(phi*2+t));
       const px=(x-cursor.x)/reach;
       const toneX=Math.floor(255*clamp(.5+.45*cos(u*4.8+t*.27)));
@@ -3029,18 +3075,19 @@ window.createVoyage = function createVoyage(dialog, reduced) {
         let space=1;
         for(const q of spans){
           const dy=Math.max(0,q.y1-y-lastScroll,y+lastScroll-q.y2);
-          space=Math.min(space,(q.dx2+dy*dy)/1296);
+          space=Math.min(space,(q.dx2+dy*dy)/quietArea);
+          if(!space)break;
         }
         const room=ease(space);
         const glow=clamp(light*(.64+.52*tone)+field*.41);
-        const radius=step*(.09+.33*glow)*(.68+.32*room);
+        const radius=step*(.09+.33*glow)*(mobile ? .5+.5*room : .68+.32*room);
         const alpha=clamp((.15+glow*.68+field*.19)*(.19+room*.81)*ease(light*4));
         if(alpha<.035)continue;
         const hue=sin(phi*1.27+t*1.15+d*1.8)+tone*.72+field*.75;
         const color=hue>1.37?2:hue>.65?1:0;
         const drift=sin(t*1.7+phi*.85+y*.019);
-        const xx=x+drift*1.25+field*px*50;
-        const yy=y+fold*1.3+drift*2+field*(py*44-15+6*fold);
+        const xx=x+drift*(mobile?4.2:1.25)+field*px*50;
+        const yy=y+fold*(mobile?2.5:1.3)+drift*(mobile?7:2)+field*(py*44-15+6*fold);
         bins[color*8+Math.min(7,Math.floor(alpha*8))].push(xx,yy,radius);
       }
     }
@@ -3058,9 +3105,11 @@ window.createVoyage = function createVoyage(dialog, reduced) {
   function tick(now){
     frame=requestAnimationFrame(tick);
     const dt=(now-clock)/1000;
-    if(dt<(cursor.energy>.01||cursor.target?1/44:1/25))return;
-    time+=Math.min(.06,dt);
-    const inertia=1-Math.exp(-dt*11);
+    // A touch never requests the faster mouse cadence. Allow for rAF rounding.
+    const interval=mobile ? .049 : (cursor.energy>.01||cursor.target ? 1/44 : 1/25);
+    if(dt<interval)return;
+    time+=Math.min(mobile ? .1 : .06,dt);
+    const inertia=1-Math.exp(-dt*(mobile?3.4:11));
     cursor.energy+=(cursor.target-cursor.energy)*inertia;
     cursor.x+=(cursor.tx-cursor.x)*inertia;
     cursor.y+=(cursor.ty-cursor.y)*inertia;
@@ -3079,9 +3128,14 @@ window.createVoyage = function createVoyage(dialog, reduced) {
     clock=performance.now();frame=requestAnimationFrame(tick);
   }
   function point(e){
-    if(!active||e.pointerType==='touch')return;
+    if(!active)return;
     const r=canvas.getBoundingClientRect();
     cursor.tx=e.clientX-r.left;cursor.ty=e.clientY-r.top;
+    if(e.pointerType==='touch'){
+      // One impulse, decaying on the existing clock. Leave scrolling to the browser.
+      cursor.x=cursor.tx;cursor.y=cursor.ty;cursor.energy=.78;cursor.target=0;
+      return;
+    }
     if(cursor.energy<.01){cursor.x=cursor.tx;cursor.y=cursor.ty}
     cursor.target=1;
   }
@@ -3096,7 +3150,11 @@ window.createVoyage = function createVoyage(dialog, reduced) {
     }
     update();
   });
-  dialog.addEventListener('pointermove',point,{passive:true});
+  touch.addEventListener('change',measure);
+  dialog.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'&&e.isPrimary&&!e.target.closest('button,a,video'))point(e);
+  },{passive:true});
+  dialog.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')point(e)},{passive:true});
   dialog.addEventListener('pointerleave',()=>{cursor.target=0});
   dialog.addEventListener('scroll',()=>{if(!active&&ctx&&lastScroll!==dialog.scrollTop)paint()},{passive:true});
   toggle.onclick=()=>{paused=!paused;update()};

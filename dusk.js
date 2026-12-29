@@ -101,20 +101,54 @@ window.lightCampus=function(canvas,sky,reduced){
     }
     c.globalAlpha=1;c.globalCompositeOperation='source-over';
   }
-  let visible=false,timer;
+  // Move the plate and its water together. The smallest horizontal bleed is 10px.
+  const touch=matchMedia('(pointer: coarse), (hover: none)');
+  const hero=sky.closest('.hero');
+  const water=canvas.parentElement;
+  let visible=false,timer,drift;
+  // Portrait crops the panorama. Keep the full fountain geometry for the
+  // opening camera, but allocate water pixels only inside the sky's clip.
+  function fitWater(){
+    const width=parseFloat(water.style.width),left=parseFloat(water.style.left);
+    if(!width)return;
+    const scale=1008/width;
+    const start=touch.matches ? Math.max(0,Math.floor(-left*scale)-1) : 0;
+    const end=touch.matches ? Math.min(1008,Math.ceil((sky.clientWidth-left)*scale)+1) : 1008;
+    canvas.width=end-start;
+    canvas.style.left=start/1008*100+'%';
+    canvas.style.width=canvas.width/1008*100+'%';
+    c.setTransform(1,0,0,1,-start,0);
+    c.imageSmoothingEnabled=false;
+    update();
+  }
   plate.onload=()=>{if(visible)update()};
   function update(){
     clearTimeout(timer);
-    if(!visible||document.hidden||document.documentElement.dataset.overture||document.querySelector('dialog[open]'))return;
+    const shown=visible&&!document.hidden&&!document.documentElement.dataset.overture&&!document.querySelector('dialog[open]');
+    hero.toggleAttribute('data-campus-paused',!shown);
+    if(!touch.matches||reduced.matches){
+      drift?.cancel();drift=null;
+    }else if(!shown){
+      drift?.pause();
+    }else if(!drift){
+      drift=sky.animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'}],
+        {duration:6400,delay:-3200,direction:'alternate',easing:'ease-in-out',iterations:Infinity});
+    }else if(drift.playState==='paused')drift.play();
+    if(!shown)return;
+    draw();
+  }
+  function draw(){
     const t=reduced.matches?0:performance.now()/1000;
-    c.clearRect(0,0,canvas.width,canvas.height);
+    c.clearRect(0,0,1008,576);
     lights(t);fountain(t);
-    if(!reduced.matches)timer=setTimeout(update,1000/18);
+    if(!reduced.matches)timer=setTimeout(draw,1000/(touch.matches?14:18));
   }
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe(sky);
   const dialogs=new MutationObserver(update);
   dialogs.observe(document.documentElement,{attributeFilter:['data-overture']});
   document.querySelectorAll('dialog').forEach(el=>dialogs.observe(el,{attributeFilter:['open']}));
   document.addEventListener('visibilitychange',update);
+  new ResizeObserver(fitWater).observe(sky);
+  touch.addEventListener('change',fitWater);
   reduced.addEventListener('change',update);
 };
